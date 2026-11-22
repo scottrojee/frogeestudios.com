@@ -1,0 +1,14 @@
+{
+  "name": "gutter-frog-src",
+  "private": true,
+  "type": "module",
+  "description": "Source and tools for Gutter Frog. `npm run build` writes ../../frog/index.html (the one file the site serves).",
+  "scripts": {
+    "build": "node build.mjs",
+    "sim": "node build.mjs && node tools/sim.mjs",
+    "shots": "node build.mjs && node tools/shot.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.48.0"
+  }
+}

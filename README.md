@@ -8,7 +8,8 @@ Namecheap domain.
 | `index.html` | studio home |
 | `beam-them-back/index.html` | the game page (Steam's "website" link) |
 | `privacy/index.html` | the privacy policy (Steam's "privacy policy" link: `https://frogeestudios.com/privacy/`) |
-| `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, no assets); tuning constants at the top of its script |
+| `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code, no assets). **Built file: do not edit by hand** |
+| `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js` |
 | `blob/index.html` | The Blob, a one-file browser game (Canvas, no assets); forms and unlock thresholds are tables at the top of its script |
 | `assets/site.css` | the one stylesheet |
 | `assets/img/` | store art scaled for the web (source of truth: `Holdfast/Docs/store/`) |
@@ -63,3 +64,10 @@ the honours card). The Steam button is still the `#steam` placeholder.
 Gotcha learned the hard way: a Namecheap **URL Redirect Record** publishes a hidden A record (`192.64.119.212`)
 that makes GitHub refuse the certificate. Delete it, wait out the 30-minute TTL, then remove and re-add the custom
 domain in Pages settings.
+
+## Gutter Frog tools (`_src/frog`, Node; `npm install` once)
+
+- `npm run build`: joins the source into `frog/index.html`.
+- `node tools/shot.mjs [words]`: screenshots of the game (desktop, phone, each part of the city, the shop) into `_src/frog/shots/`, using the Edge already on the PC.
+- `node tools/sim.mjs runs` / `career`: plays hundreds of runs with no screen: distance and caps per upgrade loadout, and how fast a fresh save can buy things.
+- `node tools/smoke.mjs`: plays the built page with real mouse events, sound on, from a fresh save and from a version-1 save; fails on any page error.

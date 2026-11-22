@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gutter Frog</title>
+<meta name="description" content="Gutter Frog: launch a frog across the city and keep it airborne with its tongue. A small browser game from Frogee Studios.">
+<!-- Built file. Source: _src/frog (npm run build). -->
+<style>
+  :root { --paper: #f3ead6; --ink: #1d1a16; --red: #d63a2a; --red-2: #b42d1f; --cream: #f6efe0; --gold: #f0cf5a; --green: #6fae3d; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #1d1a16; color: var(--cream); font: 15px/1.45 Georgia, "Times New Roman", serif;
+               overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  #stage { position: fixed; inset: 0; }
+  canvas#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
+           -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box;
+           width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto;
+           background: rgba(29,26,22,.94); border: 2px solid #0e0c0a; outline: 1px solid rgba(246,239,224,.28); outline-offset: -5px; border-radius: 10px;
+           box-shadow: 0 10px 0 rgba(0,0,0,.35); padding: 18px 22px 16px; text-align: center; -webkit-user-select: none; user-select: none; }
+  .panel h1, .panel h2 { font: 400 30px/1.05 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; }
+  .panel p { margin: 0 0 9px; }
+  .panel .sub { color: rgba(246,239,224,.72); font-size: 13.5px; }
+  .panel .big { font: 400 54px/1 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; margin: 8px 0 2px; }
+  .panel .big.best { color: var(--gold); }
+  .panel .foot { margin-top: 12px; font-size: 12.5px; color: rgba(246,239,224,.5); }
+  .panel .foot a { color: inherit; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+  .btn { font: 400 15px/1 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; letter-spacing: .08em; text-transform: uppercase;
+         background: var(--red); color: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 #000;
+         padding: 0 18px; min-height: 44px; min-width: 120px; cursor: pointer; touch-action: manipulation; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+  .btn.ghost { background: transparent; border-color: rgba(246,239,224,.45); box-shadow: none; }
+  .btn.go { background: var(--green); }
+  .btn.pulse { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 4px 0 #000, 0 0 0 5px rgba(240,207,90,.5); } }
+  .btn[disabled] { background: rgba(80,74,66,.6); color: rgba(246,239,224,.6); cursor: default; animation: none; }
+  body.touch .kb { display: none; }
+  body:not(.touch) .tp { display: none; }
+  .cap { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #f0cf5a; box-shadow: inset 0 0 0 2px #8a6a1c, inset 0 0 0 5px #f0cf5a, inset 0 0 0 7px #c9a03a; vertical-align: -2px; margin-right: 4px; }
+
+  /* hint: presses pass through it to the game, so the first press anywhere starts the jump */
+  #hint { pointer-events: none; top: 38%; } #hint a { pointer-events: auto; }
+  .steps { display: flex; gap: 8px; margin: 10px 0 6px; }
+  .step { flex: 1; background: rgba(246,239,224,.07); border-radius: 8px; padding: 10px 6px 8px; }
+  .step b { display: block; font: 400 17px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); margin-bottom: 5px; }
+  .step span { font-size: 13px; color: rgba(246,239,224,.85); }
+
+  /* end */
+  #endSplit { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13.5px; color: rgba(246,239,224,.8); margin: 8px 0 4px; }
+  #endSplit b { color: var(--cream); font-weight: 400; }
+  #endTotal { font: 400 24px/1 Impact, "Arial Narrow", sans-serif; color: var(--gold); margin: 4px 0 8px; }
+  .goals { text-align: left; margin: 8px 0 0; border-top: 1px solid rgba(246,239,224,.14); padding-top: 8px; }
+  .goal { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 3px 0; color: rgba(246,239,224,.85); }
+  .goal .tick { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(246,239,224,.35); box-sizing: border-box; }
+  .goal.done .tick { background: var(--green); border-color: var(--green); position: relative; }
+  .goal.done .tick::after { content: ""; position: absolute; left: 3px; top: 0; width: 4px; height: 8px; border: solid #10200a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+  .goal.done { color: var(--cream); }
+  .goal .gt { flex: 1; min-width: 0; }
+  .goal .gr { flex: none; color: var(--gold); font: 400 14px/1 Impact, "Arial Narrow", sans-serif; }
+  .goal .gp { flex: none; color: rgba(246,239,224,.5); font-size: 12px; }
+  #endNext { font-size: 13px; color: rgba(246,239,224,.7); margin-top: 8px; }
+
+  /* shop */
+  #shop { text-align: left; padding: 14px 14px 12px; }
+  #shop .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -14px; background: rgba(29,26,22,.98); padding: 6px 4px 8px; margin: -6px 0 2px; z-index: 2; }
+  #shop .head h2 { margin: 0; }
+  #shop .caps { font: 400 24px/1 Impact, "Arial Narrow", sans-serif; color: var(--gold); white-space: nowrap; }
+  .sect { font: 400 13px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,239,224,.5); margin: 12px 4px 4px; }
+  .up { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; border: 1px solid transparent; }
+  .up + .up { margin-top: 2px; }
+  .up.can { background: rgba(246,239,224,.06); border-color: rgba(240,207,90,.28); }
+  .up canvas { flex: none; width: 44px; height: 44px; border-radius: 8px; background: #2c2822; }
+  .up .txt { flex: 1; min-width: 0; }
+  .up .name { font: 400 17px/1.1 Impact, "Arial Narrow", sans-serif; letter-spacing: .03em; }
+  .up .desc { font-size: 12.5px; color: rgba(246,239,224,.72); line-height: 1.3; }
+  .up .now { font-size: 12.5px; color: var(--gold); line-height: 1.3; }
+  .up .dots { white-space: nowrap; margin-top: 3px; line-height: 1; }
+  .up .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: rgba(246,239,224,.18); margin-right: 4px; }
+  .up .dot.on { background: var(--gold); }
+  .up .lv { font-size: 12px; color: rgba(246,239,224,.6); }
+  .up .side { flex: none; width: 92px; text-align: center; }
+  .up .btn { min-width: 0; width: 92px; padding: 0 6px; font-size: 14px; min-height: 42px; }
+  .up .need { font-size: 11px; color: rgba(246,239,224,.5); margin-top: 3px; }
+  .up.bought { background: rgba(111,174,61,.25); }
+  .up.short { background: rgba(214,58,42,.22); }
+  .up .maxed { font: 400 14px/42px Impact, "Arial Narrow", sans-serif; color: rgba(246,239,224,.5); }
+
+  /* corner buttons */
+  #corner { position: fixed; right: 10px; top: 52px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .ibtn { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #0e0c0a; background: rgba(29,26,22,.8); color: var(--cream); cursor: pointer; padding: 0; touch-action: manipulation; display: grid; place-items: center; }
+  .ibtn svg { width: 22px; height: 22px; }
+  .ibtn.off .wave { display: none; }
+  .ibtn:not(.off) .slash { display: none; }
+  #btnShopHud { border-radius: 22px; width: auto; padding: 0 14px 0 10px; display: flex; gap: 6px; font: 400 14px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  #btnShopHud.pulse { border-color: var(--gold); animation: pulse2 1s ease-in-out infinite; }
+  @keyframes pulse2 { 50% { box-shadow: 0 0 0 5px rgba(240,207,90,.45); } }
+
+  @media (max-width: 480px) { .panel { padding: 14px 14px 12px; } .panel h1 { font-size: 26px; } .panel .big { font-size: 44px; } .up { gap: 8px; } .up .side, .up .btn { width: 80px; } .step span { font-size: 12px; } }
+  @media (max-height: 460px) { .panel .big { font-size: 38px; margin: 2px 0; } .panel { padding: 10px 16px; } .goals { margin-top: 4px; padding-top: 4px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+
+<div id="corner">
+  <button class="ibtn" id="btnSound" aria-label="Sound on or off">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <button class="ibtn" id="btnShopHud" hidden><span class="cap"></span>Upgrades</button>
+</div>
+
+<div id="hint" class="panel" hidden>
+  <h1>Gutter Frog</h1>
+  <p class="sub">How far can one frog get across the city?</p>
+  <div class="steps">
+    <div class="step"><b>1. Jump</b><span class="kb">Hold the mouse or Space to charge. Aim with the mouse. Let go in the gold band.</span><span class="tp">Hold to charge, drag to aim. Let go in the gold band.</span></div>
+    <div class="step"><b>2. Watch</b><span>The mark ahead shows the next landing. Red means the run is about to end.</span></div>
+    <div class="step"><b>3. Save it</b><span class="kb">Click to grab a bird, wire, balloon or drone with your tongue.</span><span class="tp">Tap to grab a bird, wire, balloon or drone with your tongue.</span></div>
+  </div>
+  <p class="sub">Grab caps, eat flies, bounce on things. Spend caps on upgrades between runs.</p>
+  <p class="foot"><a href="/">frogeestudios.com</a></p>
+</div>
+
+<div id="end" class="panel" hidden>
+  <p id="endReason" class="sub"></p>
+  <div id="endM" class="big"></div>
+  <div id="endBest" class="sub"></div>
+  <div id="endSplit"></div>
+  <div id="endTotal"></div>
+  <div id="endGoals" class="goals"></div>
+  <div class="row"><button class="btn go" id="btnAgain">Again</button><button class="btn" id="btnShop">Upgrades</button></div>
+  <p id="endNext"></p>
+  <p class="foot kb">Space: again &middot; U: upgrades &middot; <a href="/">frogeestudios.com</a></p>
+  <p class="foot tp"><a href="/">frogeestudios.com</a></p>
+</div>
+
+<div id="shop" class="panel" hidden>
+  <div class="head"><h2>Upgrades</h2><span class="caps"><span class="cap"></span><span id="shopCaps"></span></span></div>
+  <div id="shopList"></div>
+  <div class="row"><button class="btn go" id="btnClose">Back to the pad</button></div>
+  <p class="foot kb">U or Esc closes</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+/*__JS__*/
+})();
+</script>
+</body>
+</html>
