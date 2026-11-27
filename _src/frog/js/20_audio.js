@@ -26,22 +26,22 @@ function setSound(on) {
 }
 const live = () => audio.ctx && save.sound;
 // a pitched blip: f -> f2 over t seconds
-function tone(f, f2, t, v, type, delay) {
+function tone(f, f2, t, v, type, delay, att) {
   if (!live()) return;
   const ac = audio.ctx, t0 = ac.currentTime + (delay || 0);
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + t);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + (att || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t);
   o.connect(g); g.connect(audio.out); o.start(t0); o.stop(t0 + t + 0.02);
 }
 // a burst of filtered noise: filter sweeps f -> f2
-function hiss(f, f2, t, v, q, delay) {
+function hiss(f, f2, t, v, q, delay, att) {
   if (!live()) return;
   const ac = audio.ctx, t0 = ac.currentTime + (delay || 0);
   const s = ac.createBufferSource(); s.buffer = audio.noiseBuf; s.loop = true;
   const fl = ac.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q || 1;
   fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + t);
-  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t);
   s.connect(fl); fl.connect(g); g.connect(audio.out); s.start(t0, Math.random()); s.stop(t0 + t + 0.02);
 }
 const NOTE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760]; // a bright five-note scale, two octaves
@@ -49,7 +49,7 @@ const sfx = {
   chargeStart() {
     if (!live() || audio.chargeOsc) return;
     const ac = audio.ctx, o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'triangle'; o.frequency.value = 140; g.gain.value = 0.0001; g.gain.linearRampToValueAtTime(0.12, ac.currentTime + 0.1);
+    o.type = 'triangle'; o.frequency.value = 140; g.gain.value = 0.0001; g.gain.linearRampToValueAtTime(0.07, ac.currentTime + 0.15);
     o.connect(g); g.connect(audio.out); o.start(); audio.chargeOsc = o; audio.chargeGain = g;
   },
   charge(c, tired) { if (audio.chargeOsc) audio.chargeOsc.frequency.value = 140 + 420 * c * c + (tired ? Math.sin(tNow * 60) * 14 : 0); },
@@ -58,10 +58,12 @@ const sfx = {
     const o = audio.chargeOsc, g = audio.chargeGain; audio.chargeOsc = null;
     try { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.02); o.stop(audio.ctx.currentTime + 0.15); } catch (e) {}
   },
+  // The launch is a soft "whoomp" plus a breath of air, kept near the level of a skip: it follows the charge-up
+  // whine and plays every run, so it must not be the loudest thing in the game. Sine and triangle only, slow attacks.
   launch(p, clean, tier) {
-    tone(180, 620 + 300 * p, 0.22, 0.22, 'triangle'); hiss(300, 2400, 0.35, 0.16 + 0.1 * p, 0.8);
-    if (tier === 1) tone(90, 300, 0.3, 0.2, 'square'); if (tier === 2) tone(700, 180, 0.18, 0.15, 'sawtooth'); if (tier === 3) hiss(900, 5000, 0.8, 0.22, 0.5);
-    if (clean) { tone(784, 784, 0.09, 0.14, 'square', 0.05); tone(1175, 1175, 0.16, 0.14, 'square', 0.13); }
+    tone(150, 380 + 160 * p, 0.24, 0.13, 'sine', 0, 0.02); hiss(250, 1300, 0.3, 0.05 + 0.04 * p, 0.7, 0, 0.03);
+    if (tier === 1) tone(90, 240, 0.28, 0.09, 'triangle', 0, 0.02); if (tier === 2) tone(520, 180, 0.18, 0.07, 'triangle', 0, 0.02); if (tier === 3) hiss(700, 3000, 0.6, 0.08, 0.5, 0, 0.04);
+    if (clean) { tone(784, 784, 0.1, 0.05, 'sine', 0.06, 0.015); tone(1175, 1175, 0.2, 0.05, 'sine', 0.14, 0.015); }
   },
   skip(n, water) { const f = NOTE[Math.min(n, NOTE.length - 1)] * (water ? 1 : 0.5); tone(f, f * 1.3, 0.09, 0.16, water ? 'sine' : 'triangle'); if (water) hiss(1800, 600, 0.16, 0.12, 1.2); else hiss(500, 200, 0.09, 0.14, 1); },
   splash() { hiss(1500, 250, 0.5, 0.3, 0.7); tone(200, 60, 0.3, 0.2, 'sine'); },
