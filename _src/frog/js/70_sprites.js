@@ -13,8 +13,11 @@ function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x 
 
 // o: leg 0..1 (tucked..kicked back), face idle|effort|joy|scared|dizzy|blink, mouth 0..1 open, look [x, y],
 //    helmet, goggles, web 0..3, legs (level)
+// the first frog wears the greens of the frog on frogeestudios.com; the bought colours come from SKINS as before
+const FROG_GREEN = ['#43c463', '#2fa24f', '#d6f7a6'];
 function frogSprite(c, o) {
-  const [G, GD, BL] = (SKINS.find(s => s.id === (o.skin || save.skin)) || SKINS[0]).c, FT = '#e9b33b';
+  const sk = SKINS.find(s => s.id === (o.skin || save.skin)) || SKINS[0];
+  const [G, GD, BL] = sk.id === 'green' ? FROG_GREEN : sk.c, FT = '#ffb92e';
   c.lineJoin = 'round'; c.lineCap = 'round';
   const leg = o.leg || 0, thick = 5 + Math.min(o.legs || 0, 14) * 0.3, web = 1 + (o.web || 0) * 0.3;
   const hip = [-7, 4], knee = [lerp(-15, -21, leg), lerp(-5, 6, leg)], ank = [lerp(-13, -33, leg), lerp(9, 4, leg)], foot = [lerp(-3, -44, leg), lerp(12, 7, leg)];
@@ -61,16 +64,16 @@ function frogSprite(c, o) {
   if (o.goggles) { c.strokeStyle = '#7a4f24'; c.lineWidth = 2; c.beginPath(); c.moveTo(1.5, -11); c.quadraticCurveTo(-3, -9, -4, -5); c.stroke(); }
   // mouth
   const mo = o.mouth || 0;
-  if (face === 'scared' && !mo) { c.beginPath(); c.ellipse(15.5, 1.3, 2.3, 2.8, 0, 0, TAU); inkPath(c, '#7a2e30', 1.4); }
+  if (face === 'scared' && !mo) { c.beginPath(); c.ellipse(15.5, 1.3, 2.3, 2.8, 0, 0, TAU); inkPath(c, '#8a2346', 1.4); }
   else if (mo > 0.05) {
-    c.beginPath(); c.moveTo(18.2, -1.5); c.quadraticCurveTo(15, 2 + 7 * mo, 8, 1.2); c.quadraticCurveTo(13, 1.5, 18.2, -1.5); inkPath(c, '#7a2e30', 1.4);
-    c.fillStyle = '#e8737a'; c.beginPath(); c.ellipse(13.5, 1.6 + 1.6 * mo, 3, 1.2 * mo + 0.4, 0, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(18.2, -1.5); c.quadraticCurveTo(15, 2 + 7 * mo, 8, 1.2); c.quadraticCurveTo(13, 1.5, 18.2, -1.5); inkPath(c, '#8a2346', 1.4);
+    c.fillStyle = '#ff6f9c'; c.beginPath(); c.ellipse(13.5, 1.6 + 1.6 * mo, 3, 1.2 * mo + 0.4, 0, 0, TAU); c.fill();
   } else {
     c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(18.3, -1.6);
     if (face === 'effort') c.lineTo(9, 0.8); else c.quadraticCurveTo(14.5, face === 'joy' ? 5 : 3.2, 8, 1);
     c.stroke();
   }
-  if (face !== 'dizzy' && face !== 'scared') { c.fillStyle = 'rgba(240,120,110,.35)'; c.beginPath(); c.ellipse(9, -1.6, 2.2, 1.3, 0, 0, TAU); c.fill(); }
+  if (face !== 'dizzy' && face !== 'scared') { c.fillStyle = 'rgba(255,125,165,.85)'; c.beginPath(); c.ellipse(8.6, -1.4, 2.7, 1.7, 0, 0, TAU); c.fill(); }
   // front arm
   const arm = leg > 0.3 ? [[6, 5], [11, 9], [17, 8]] : [[6, 5], [8.5, 11], [14, 12]];
   for (const [col, w] of [[INK, 6.2], [GD, 3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(arm[0][0], arm[0][1]); c.lineTo(arm[1][0], arm[1][1]); c.lineTo(arm[2][0], arm[2][1]); c.stroke(); }
@@ -81,14 +84,14 @@ function frogSprite(c, o) {
 function birdSprite(c, a) {
   const flap = Math.sin(tNow * 13 + a.phase);
   c.lineJoin = 'round'; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-9, -1); c.lineTo(-21, 3); c.lineTo(-9, 4); c.closePath(); inkPath(c, '#6d6b78', 1.6);
-  c.beginPath(); c.ellipse(0, 0, 12, 7, 0, 0, TAU); inkPath(c, '#9a98a6', 1.8);
-  c.fillStyle = '#c9c7d2'; c.beginPath(); c.ellipse(1, 3, 8, 3, 0, 0, TAU); c.fill();
-  c.beginPath(); c.arc(11, -4, 5.2, 0, TAU); inkPath(c, '#6d6b78', 1.8);
+  c.beginPath(); c.moveTo(-9, -1); c.lineTo(-21, 3); c.lineTo(-9, 4); c.closePath(); inkPath(c, '#6f86b3', 1.6);
+  c.beginPath(); c.ellipse(0, 0, 12, 7, 0, 0, TAU); inkPath(c, '#93a8d1', 1.8);
+  c.fillStyle = '#dfe7f6'; c.beginPath(); c.ellipse(1, 3, 8, 3, 0, 0, TAU); c.fill();
+  c.beginPath(); c.arc(11, -4, 5.2, 0, TAU); inkPath(c, '#6f86b3', 1.8);
   c.fillStyle = '#7fc7a8'; c.beginPath(); c.ellipse(8.5, -0.5, 3, 1.6, 0.5, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(15, -5); c.lineTo(21, -3.2); c.lineTo(15, -1.8); c.closePath(); inkPath(c, '#f0a23a', 1.4);
+  c.beginPath(); c.moveTo(15, -5); c.lineTo(21, -3.2); c.lineTo(15, -1.8); c.closePath(); inkPath(c, '#ffb92e', 1.4);
   c.fillStyle = '#fff'; c.beginPath(); c.arc(12.5, -5.2, 1.9, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(13, -5.2, 1, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(-5, -3); c.quadraticCurveTo(-4, -6 - 14 * flap, -15, -3 - 17 * flap); c.quadraticCurveTo(-8, -1 - 4 * flap, 5, -2); c.closePath(); inkPath(c, '#b5b3c2', 1.8);
+  c.beginPath(); c.moveTo(-5, -3); c.quadraticCurveTo(-4, -6 - 14 * flap, -15, -3 - 17 * flap); c.quadraticCurveTo(-8, -1 - 4 * flap, 5, -2); c.closePath(); inkPath(c, '#bccbe8', 1.8);
 }
 function balloonSprite(c, a) {
   c.lineJoin = 'round';
@@ -127,10 +130,10 @@ function capSprite(c, r, s, gold) {
   const w = Math.abs(Math.cos(s * Math.PI)) * 0.85 + 0.15;
   c.save(); c.scale(w, 1);
   c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = i % 2 ? r : r * 0.86; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath();
-  c.fillStyle = gold ? '#ffd23a' : '#f0cf5a'; c.fill();
+  c.fillStyle = gold ? '#ffe45c' : '#ffd23f'; c.fill();
   c.restore();
   c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, r * w, r, 0, 0, TAU); c.stroke();
-  c.fillStyle = gold ? '#fff3b0' : '#c9a03a'; c.beginPath(); c.ellipse(0, 0, r * 0.55 * w, r * 0.55, 0, 0, TAU); c.fill();
+  c.fillStyle = gold ? '#fff7c2' : '#f0a92a'; c.beginPath(); c.ellipse(0, 0, r * 0.55 * w, r * 0.55, 0, 0, TAU); c.fill();
   if (gold) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * 0.25 * w, -r * 0.3, r * 0.18 * w, r * 0.28, -0.4, 0, TAU); c.fill(); }
 }
 
@@ -147,7 +150,7 @@ function mattressSprite(c, p) {
 }
 function carSprite(c, p) {
   const sq = Math.sin(p.squashT / 0.35 * Math.PI), lit = p.squashT > 0 && (p.squashT * 8 % 1) < 0.5;
-  const body = ['#d8483c', '#3f8fd0', '#e6b73a', '#5aa86a', '#8a6ad0', '#e9e4d6'][p.hue * 6 | 0];
+  const body = ['#ff6f6f', '#4fb4dc', '#ffd23f', '#43c463', '#b79cff', '#fffaea'][p.hue * 6 | 0];
   c.lineJoin = 'round';
   c.save(); c.translate(0, sq * 3); c.scale(1 + sq * 0.03, 1 - sq * 0.08);
   for (const x of [-32, 30]) { c.beginPath(); c.arc(x, -7, 8.5, 0, TAU); inkPath(c, '#25262b', 2); c.fillStyle = sc('#9aa0a8'); c.beginPath(); c.arc(x, -7, 3.6, 0, TAU); c.fill(); }
@@ -164,9 +167,9 @@ function carSprite(c, p) {
 function lilySprite(c, p) {
   const sq = Math.sin(p.squashT / 0.35 * Math.PI);
   c.save(); c.translate(0, sq * 5 + Math.sin(tNow * 1.4 + p.hue * 6) * 1.2);
-  c.beginPath(); c.ellipse(0, -2, 27, 6.5, 0, 0.25, TAU - 0.1); c.lineTo(4, -2); c.closePath(); inkPath(c, sc('#4fa24a'), 1.8);
-  c.strokeStyle = sc('#3a7f3a'); c.lineWidth = 1; c.beginPath(); for (const a of [1.2, 2.2, 3.4, 4.4, 5.4]) { c.moveTo(2, -2); c.lineTo(Math.cos(a) * 22, -2 + Math.sin(a) * 5); } c.stroke();
-  if (p.hue > 0.4) { c.fillStyle = sc('#f2a0c0'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.5; c.beginPath(); c.ellipse(-12 + Math.cos(a) * 4, -6 + Math.sin(a) * 4, 2.2, 4, a + Math.PI / 2, 0, TAU); c.fill(); } c.fillStyle = '#f6d24a'; c.beginPath(); c.arc(-12, -6.5, 1.8, 0, TAU); c.fill(); }
+  c.beginPath(); c.ellipse(0, -2, 27, 6.5, 0, 0.25, TAU - 0.1); c.lineTo(4, -2); c.closePath(); inkPath(c, sc('#2fa24f'), 2);
+  c.strokeStyle = sc('#7fe08f'); c.lineWidth = 1.2; c.beginPath(); for (const a of [1.2, 2.2, 3.4, 4.4, 5.4]) { c.moveTo(2, -2); c.lineTo(Math.cos(a) * 22, -2 + Math.sin(a) * 5); } c.stroke();
+  if (p.hue > 0.4) { c.fillStyle = sc('#ff9dba'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.5; c.beginPath(); c.ellipse(-12 + Math.cos(a) * 4, -6 + Math.sin(a) * 4, 2.2, 4, a + Math.PI / 2, 0, TAU); c.fill(); } c.fillStyle = '#f6d24a'; c.beginPath(); c.arc(-12, -6.5, 1.8, 0, TAU); c.fill(); }
   c.restore();
 }
 
@@ -211,10 +214,10 @@ function fanSprite(c, p) {
 // ch = charge 0..1, kick = 0..1 just after the jump
 function padSprite(c, tier, ch, kick) {
   c.lineJoin = 'round';
-  rrect(c, 0, 6, 100, 56, 3); inkPath(c, sc('#3f7d5a'), 2.2);
-  c.fillStyle = sc('#2f6246'); for (const y of [20, 40]) c.fillRect(8, y, 84, 4);
-  c.fillStyle = sc('#f3ead6'); c.font = `bold 11px ${SIGN}`; c.textAlign = 'center'; c.fillText('FROGEE', 50, 35);
-  rrect(c, -3, 0, 106, 9, 3); inkPath(c, sc('#2f6246'), 2.2);
+  rrect(c, 0, 6, 100, 56, 5); inkPath(c, sc('#2a9d8f'), 2.4); // teal, so the green frog on top of it stands out
+  c.fillStyle = sc('#1f7a70'); for (const y of [20, 42]) c.fillRect(8, y, 84, 4);
+  c.fillStyle = sc('#fffaea'); c.font = `13px ${DISPLAY}`; c.textAlign = 'center'; c.fillText('Frogee', 50, 36);
+  rrect(c, -3, 0, 106, 9, 4); inkPath(c, sc('#1f7a70'), 2.4);
   for (const x of [10, 90]) { c.beginPath(); c.arc(x, 62, 5, 0, TAU); inkPath(c, '#25262b', 1.8); }
   const fx0 = 50; // the frog sits over x = 50
   if (tier === 1) { // springboard: a plank on a coil
@@ -245,8 +248,8 @@ function drawIcon(c, id, lvl) {
   if (id.startsWith('skin:')) { c.scale(1.25, 1.25); c.translate(-6, 4); frogSprite(c, { leg: 0, face: 'idle', skin: id.slice(5) }); }
   else if (id === 'legs') { c.translate(9, 2); c.scale(0.62, 0.62); frogSprite(c, { leg: 1, face: 'joy', legs: Math.max(6, lvl) }); }
   else if (id === 'pad') { c.scale(0.4, 0.4); c.translate(-50, -8); padSprite(c, Math.min(3, lvl + 1), 0.5, 0); }
-  else if (id === 'tongue') { c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.moveTo(-15, 10); c.quadraticCurveTo(0, 8, 10, -8); c.stroke(); c.strokeStyle = '#e8737a'; c.lineWidth = 5; c.stroke(); c.beginPath(); c.arc(11, -10, 6, 0, TAU); inkPath(c, '#f08a8f', 2); }
-  else if (id === 'grabs') { for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-12 + i * 12, 0, 5, 0, TAU); inkPath(c, '#e8737a', 2); } }
+  else if (id === 'tongue') { c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.moveTo(-15, 10); c.quadraticCurveTo(0, 8, 10, -8); c.stroke(); c.strokeStyle = '#ff6f9c'; c.lineWidth = 5; c.stroke(); c.beginPath(); c.arc(11, -10, 6, 0, TAU); inkPath(c, '#ff8fb0', 2); }
+  else if (id === 'grabs') { for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-12 + i * 12, 0, 5, 0, TAU); inkPath(c, '#ff6f9c', 2); } }
   else if (id === 'hop') { c.save(); c.translate(-1, 10); c.rotate(-0.6); c.scale(0.62, 0.62); frogSprite(c, { leg: 0.8, face: 'joy' }); c.restore(); c.strokeStyle = '#8fd35a'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, 4); c.lineTo(14, -12); c.moveTo(8, -6); c.lineTo(14, -13); c.lineTo(20, -6); c.stroke(); }
   else if (id === 'web') { c.beginPath(); c.moveTo(-4, 14); c.lineTo(-15, -8); c.lineTo(-6, -2); c.lineTo(0, -14); c.lineTo(6, -2); c.lineTo(15, -8); c.lineTo(4, 14); c.closePath(); inkPath(c, '#e9b33b', 2); }
   else if (id === 'helmet') { c.scale(1.9, 1.9); c.translate(-5, 13); c.beginPath(); c.moveTo(-3, -9); c.lineTo(-2.5, -14.5); c.quadraticCurveTo(5, -19.5, 12.5, -15.5); c.lineTo(13.5, -10); for (let i = 0; i < 5; i++) c.lineTo(13.5 - (i + 0.5) * 3.3, i % 2 ? -10 : -8.2); c.closePath(); inkPath(c, '#f0cf5a', 1.2); }

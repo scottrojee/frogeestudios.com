@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- fx
 const FX = {
-  splash:  { n: 16, col: ['#bfe0e6', '#8fc3cf', '#e8f6f6'], g: 520, life: 0.7, r: [2, 4.5] },
+  splash:  { n: 16, col: ['#d6f4f1', '#9fdcd6', '#ffffff'], g: 520, life: 0.7, r: [2, 4.5] },
   dust:    { n: 9,  col: ['#b9ae98', '#8f8674', '#d4cbb6'], g: 120, life: 0.6, r: [3, 6], grow: 1 },
   skid:    { n: 1,  col: ['#b9ae98', '#d4cbb6'], g: 0, life: 0.45, r: [2, 4], grow: 1 },
   puff:    { n: 10, col: ['#f3efe2', '#d9d4c4'], g: 0, life: 0.5, r: [3, 6], grow: 1 },

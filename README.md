@@ -8,7 +8,7 @@ Namecheap domain.
 | `index.html` | home: the game catalog (one `<li class="game">` per game); the frog in the hero is inline SVG |
 | `privacy/index.html` | the privacy policy: the browser games and this site |
 | `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code; its only outside files are the site's two typefaces). **Built file: do not edit by hand** |
-| `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js`; the look of the panels and buttons is the `<style>` in `shell.html` |
+| `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js`; the look of the panels and buttons is the `<style>` in `shell.html`; the look of the play screen is drawn in `js/75_scene.js` (the colours of each part of the city are the `ART` table at its top) and `js/70_sprites.js` |
 | `blob/index.html` | The Blob, a one-file browser game (Canvas; its only outside files are the site's two typefaces); forms and unlock thresholds are tables at the top of its script |
 | `assets/site.css` | the one stylesheet: colours are variables at the top; the page is a pond (sky, waterline, water, deep end) |
 | `assets/fonts/` | the two typefaces, served from this site and used by the site pages and both games (nothing on the site calls Google Fonts): Bagel Fat One for headings, Nunito for text. Both are under the SIL Open Font License; the licence texts sit beside them |

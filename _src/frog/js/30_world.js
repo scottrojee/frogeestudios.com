@@ -43,7 +43,7 @@ function addSpan(x0, x1, type, y0, y1) {
     if (r < 0.42) pad('lily', lx);
     if (len > 430 && r2 < 0.5) { const l2 = lx < x0 + len / 2 ? lx + 150 + r2 * 100 : lx - 150 - r2 * 100; if (l2 > x0 + 50 && l2 < x1 - 50) pad('lily', l2); }
   } else if (type === 'roof') {
-    const cols = [['#8a4f3d', '#6f3f31'], ['#7d7870', '#625e58'], ['#6a5a58', '#544644'], ['#8b7557', '#6f5d45'], ['#5d6f7a', '#4a5a64']];
+    const cols = [['#e07a5f', '#b85a44'], ['#d9cdb4', '#b3a68a'], ['#c58aa8', '#a0688a'], ['#e9b86a', '#c4914a'], ['#7fa6c9', '#5c83a6']]; // wall, window frame
     const c = cols[rng() * cols.length | 0];
     s.col = c[0]; s.col2 = c[1]; s.wseed = rng() * 1000 | 0; s.wcell = 26 + (rng() * 12 | 0); s.sign = rng();
     const r = rng(), fx_ = x0 + 45 + rng() * Math.max(1, len - 90);
