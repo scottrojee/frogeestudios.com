@@ -52,6 +52,8 @@
             <circle cx="308" cy="140" r="42"/>
             <path d="M158 300C136 206 186 144 260 144s124 62 102 156Z"/>
           </g>
+          <!-- the tongue shows only inside the mouth and to the left of it, so its root is hidden in the mouth -->
+          <clipPath id="tongue-clip"><path d="M204 214Q260 230 316 214Q306 256 260 256T204 214Z"/><rect x="0" y="0" width="246" height="350"/></clipPath>
         </defs>
         <circle cx="300" cy="150" r="140" fill="#ffd23f"/>
         <g class="floaty">
@@ -79,9 +81,13 @@
             <circle cx="212" cy="140" r="27"/>
             <circle cx="308" cy="140" r="27"/>
           </g>
-          <path d="M204 216q56 34 112 0" fill="none" stroke="#16302b" stroke-width="6" stroke-linecap="round"/>
-          <path d="M246 236C170 252 100 204 92 122" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
-          <path d="M246 236C170 252 100 204 92 122" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+          <!-- the mouth is open: the tongue comes out of it -->
+          <path d="M204 214Q260 230 316 214Q306 256 260 256T204 214Z" fill="#7a2340" stroke="#16302b" stroke-width="6" stroke-linejoin="round"/>
+          <g clip-path="url(#tongue-clip)">
+            <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
+            <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+          </g>
+          <path d="M262 256Q306 256 316 214" fill="none" stroke="#16302b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
         </g>
         <g class="fly">
           <g fill="#fff" stroke="#16302b" stroke-width="3">
