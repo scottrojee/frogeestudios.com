@@ -201,7 +201,8 @@ for (const [ename, launch] of engines) {
         // tongue: any press while flying fires it, hops, or says there are no grabs left
         if (!(await until(() => GF.frog.state === 'flying' && !GF.frog.tongue && GF.frog.lockT <= 0, null, 3000))) fail('Gutter Frog: tongue grab', 'could not be tried: the frog was not in the air');
         // nothing that leaves the game may be on screen during a run
-        if (await page.locator('a[href="/"]:visible').count()) fail('Gutter Frog: home button', 'is on screen while the frog is in the air, where a press meant for the game could hit it');
+        // (the button goes on the first frame after the jump, so give it a few frames before judging)
+        if (!(await until(() => [...document.querySelectorAll('a[href="/"]')].every(a => a.getClientRects().length === 0 || getComputedStyle(a).visibility === 'hidden'), null, 400))) fail('Gutter Frog: home button', 'is on screen while the frog is in the air, where a press meant for the game could hit it');
         const before = await page.evaluate(() => { const f = GF.frog; return [f.charges, f.hops, f.st.hops]; });
         const p = playSpot(); await pressAt(p.x, p.y);
         if (!(await until(b => { const f = GF.frog; return !!f.tongue || f.lockT > 0 || f.noChargeT > 0 || f.charges !== b[0] || f.hops !== b[1] || f.st.hops !== b[2] || f.state === 'ended'; }, before, 1500))) fail('Gutter Frog: tongue grab', 'pressed in the air, and nothing happened');
