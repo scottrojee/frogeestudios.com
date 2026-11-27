@@ -5,110 +5,139 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16302b">
 <title>Gutter Frog</title>
 <meta name="description" content="Gutter Frog: launch a frog across the city and keep it airborne with its tongue. A small browser game from Frogee Studios.">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <!-- Built file. Source: _src/frog (npm run build). -->
 <style>
-  :root { --paper: #f3ead6; --ink: #1d1a16; --red: #d63a2a; --red-2: #b42d1f; --cream: #f6efe0; --gold: #f0cf5a; --green: #6fae3d; }
+  /* The panels and buttons wear the look of frogeestudios.com: cream cards, dark green outlines, round yellow
+     buttons, and the site's two typefaces (served from the site; the paths are relative so the page also opens
+     straight from disk). The city inside the canvas keeps its own colours. */
+  @font-face { font-family: "Bagel Fat One"; src: url("../assets/fonts/bagel-fat-one-latin-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Nunito"; src: url("../assets/fonts/nunito-latin-variable.woff2") format("woff2"); font-weight: 200 1000; font-style: normal; font-display: swap; }
+  :root { --ink: #16302b; --soft: #35524c; --cream: #fffaea; --sky: #fff3c7; --sun: #ffd23f; --frog: #43c463; --leaf: #1f7f3f; --tongue: #ff6f9c;
+          --display: "Bagel Fat One", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; --text: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; background: #1d1a16; color: var(--cream); font: 15px/1.45 Georgia, "Times New Roman", serif;
+  html, body { margin: 0; height: 100%; background: #16302b; color: var(--ink); font: 600 15px/1.45 var(--text);
                overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
   #stage { position: fixed; inset: 0; }
   canvas#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box;
-           width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto;
-           background: rgba(29,26,22,.94); border: 2px solid #0e0c0a; outline: 1px solid rgba(246,239,224,.28); outline-offset: -5px; border-radius: 10px;
-           box-shadow: 0 10px 0 rgba(0,0,0,.35); padding: 18px 22px 16px; text-align: center; -webkit-user-select: none; user-select: none; }
-  .panel h1, .panel h2 { font: 400 30px/1.05 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; }
+           width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+           background: var(--cream); border: 3px solid var(--ink); border-radius: 24px;
+           box-shadow: 0 8px 0 var(--ink); padding: 18px 22px 18px; text-align: center; -webkit-user-select: none; user-select: none; }
+  .panel h1, .panel h2 { font: 400 32px/1.05 var(--display); margin: 0 0 8px; }
   .panel p { margin: 0 0 9px; }
-  .panel .sub { color: rgba(246,239,224,.72); font-size: 13.5px; }
-  .panel .big { font: 400 54px/1 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; margin: 8px 0 2px; }
-  .panel .big.best { color: var(--gold); }
-  .panel .foot { margin-top: 12px; font-size: 12.5px; color: rgba(246,239,224,.5); }
-  .panel .foot a { color: inherit; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
-  .btn { font: 400 15px/1 Impact, "Arial Narrow", "Helvetica Neue", sans-serif; letter-spacing: .08em; text-transform: uppercase;
-         background: var(--red); color: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 #000;
-         padding: 0 18px; min-height: 44px; min-width: 120px; cursor: pointer; touch-action: manipulation; }
-  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
-  .btn.ghost { background: transparent; border-color: rgba(246,239,224,.45); box-shadow: none; }
-  .btn.go { background: var(--green); }
+  .panel .sub { color: var(--soft); font-size: 14px; font-weight: 700; }
+  .panel .big { display: inline-block; font: 400 56px/1 var(--display); margin: 6px 0 4px; }
+  .panel .big.best { background: var(--sun); border: 3px solid var(--ink); border-radius: 18px; padding: 4px 16px 6px; transform: rotate(-2deg); }
+  .panel .foot { margin: 12px 0 0; font-size: 13px; color: var(--soft); }
+  :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 12px; }
+  .btn { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+         font: 400 17px/1 var(--display); text-decoration: none;
+         background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink);
+         padding: 0 20px; min-height: 48px; min-width: 124px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* a pressed button sinks 3px; this keeps the whole of its old outline pressable while it is down */
+  .btn::before, .ibtn::before { content: ""; position: absolute; inset: -6px -3px -3px; border-radius: inherit; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .btn.ghost { background: var(--cream); }
+  .btn.go { background: var(--frog); }
   .btn.pulse { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 4px 0 #000, 0 0 0 5px rgba(240,207,90,.5); } }
-  .btn[disabled] { background: rgba(80,74,66,.6); color: rgba(246,239,224,.6); cursor: default; animation: none; }
+  @keyframes pulse { 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgba(255,111,156,.6); } }
+  .btn[disabled] { background: #e9e2cd; color: #56655f; border-color: #8f9c95; box-shadow: none; cursor: default; animation: none; transform: none; }
   body.touch .kb { display: none; }
   body:not(.touch) .tp { display: none; }
-  .cap { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #f0cf5a; box-shadow: inset 0 0 0 2px #8a6a1c, inset 0 0 0 5px #f0cf5a, inset 0 0 0 7px #c9a03a; vertical-align: -2px; margin-right: 4px; }
+  .cap { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: #f0cf5a; box-shadow: inset 0 0 0 2px #8a6a1c, inset 0 0 0 5px #f0cf5a, inset 0 0 0 7px #c9a03a; vertical-align: -2px; margin-right: 4px; }
+  .mark { display: block; flex: none; }
 
-  /* hint: presses pass through it to the game, so the first press anywhere starts the jump */
-  #hint { pointer-events: none; top: 38%; } #hint a { pointer-events: auto; }
-  .steps { display: flex; gap: 8px; margin: 10px 0 6px; }
-  .step { flex: 1; background: rgba(246,239,224,.07); border-radius: 8px; padding: 10px 6px 8px; }
-  .step b { display: block; font: 400 17px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); margin-bottom: 5px; }
-  .step span { font-size: 13px; color: rgba(246,239,224,.85); }
+  /* title card: presses pass through it to the game, so the first press anywhere starts the jump */
+  #hint { pointer-events: none; top: 40%; }
+  .steps { display: flex; gap: 8px; margin: 10px 0 8px; }
+  .step { flex: 1; background: var(--sky); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 6px 8px; }
+  .step b { display: block; font: 400 18px/1 var(--display); margin-bottom: 5px; }
+  .step span { font-size: 13px; }
 
-  /* end */
-  #endSplit { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13.5px; color: rgba(246,239,224,.8); margin: 8px 0 4px; }
-  #endSplit b { color: var(--cream); font-weight: 400; }
-  #endTotal { font: 400 24px/1 Impact, "Arial Narrow", sans-serif; color: var(--gold); margin: 4px 0 8px; }
-  .goals { text-align: left; margin: 8px 0 0; border-top: 1px solid rgba(246,239,224,.14); padding-top: 8px; }
-  .goal { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 3px 0; color: rgba(246,239,224,.85); }
-  .goal .tick { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(246,239,224,.35); box-sizing: border-box; }
-  .goal.done .tick { background: var(--green); border-color: var(--green); position: relative; }
-  .goal.done .tick::after { content: ""; position: absolute; left: 3px; top: 0; width: 4px; height: 8px; border: solid #10200a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
-  .goal.done { color: var(--cream); }
+  /* end card */
+  #endSplit { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 14px; color: var(--soft); margin: 8px 0 4px; }
+  #endSplit b { color: var(--ink); font-weight: 800; }
+  #endTotal { font: 400 24px/1 var(--display); margin: 4px 0 8px; }
+  .goals { text-align: left; margin: 8px 0 0; border-top: 2px dashed rgba(22,48,43,.28); padding-top: 8px; }
+  .goal { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 0; color: var(--soft); }
+  .goal .tick { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; background: var(--cream); }
+  .goal.done .tick { background: var(--frog); position: relative; }
+  .goal.done .tick::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+  .goal.done { color: var(--ink); font-weight: 800; }
   .goal .gt { flex: 1; min-width: 0; }
-  .goal .gr { flex: none; color: var(--gold); font: 400 14px/1 Impact, "Arial Narrow", sans-serif; }
-  .goal .gp { flex: none; color: rgba(246,239,224,.5); font-size: 12px; }
-  #endNext { font-size: 13px; color: rgba(246,239,224,.7); margin-top: 8px; }
+  .goal .gr { flex: none; color: var(--leaf); font: 400 15px/1 var(--display); }
+  .goal .gp { flex: none; font-size: 12.5px; }
+  #endNext { font-size: 13.5px; color: var(--soft); margin: 10px 0 0; }
+  /* the way back to the site waits a moment after the card appears, so a press meant for the game cannot land on it */
+  #end .home { margin-top: 12px; min-width: 0; padding: 0 16px 0 8px; gap: 8px; font-size: 15px; min-height: 46px; animation: arm .25s .9s both; }
+  @keyframes arm { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
 
   /* shop */
-  #shop { text-align: left; padding: 14px 14px 12px; }
-  #shop .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -14px; background: rgba(29,26,22,.98); padding: 6px 4px 8px; margin: -6px 0 2px; z-index: 2; }
+  #shop { text-align: left; padding: 14px 14px 14px; }
+  #shop .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -14px; background: var(--cream); padding: 6px 4px 8px; margin: -6px 0 2px; z-index: 2; border-bottom: 2px dashed rgba(22,48,43,.28); }
   #shop .head h2 { margin: 0; }
-  #shop .caps { font: 400 24px/1 Impact, "Arial Narrow", sans-serif; color: var(--gold); white-space: nowrap; }
-  .sect { font: 400 13px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,239,224,.5); margin: 12px 4px 4px; }
-  .up { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; border: 1px solid transparent; }
-  .up + .up { margin-top: 2px; }
-  .up.can { background: rgba(246,239,224,.06); border-color: rgba(240,207,90,.28); }
-  .up canvas { flex: none; width: 44px; height: 44px; border-radius: 8px; background: #2c2822; }
+  #shop .caps { font: 400 24px/1 var(--display); white-space: nowrap; }
+  .sect { font: 800 12px/1 var(--text); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); margin: 14px 4px 5px; }
+  .up { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 16px; border: 2px solid transparent; }
+  .up + .up { margin-top: 3px; }
+  .up.can { background: var(--sky); border-color: var(--ink); }
+  .up canvas { flex: none; box-sizing: border-box; width: 46px; height: 46px; border-radius: 12px; background: #2c2822; border: 2px solid var(--ink); }
   .up .txt { flex: 1; min-width: 0; }
-  .up .name { font: 400 17px/1.1 Impact, "Arial Narrow", sans-serif; letter-spacing: .03em; }
-  .up .desc { font-size: 12.5px; color: rgba(246,239,224,.72); line-height: 1.3; }
-  .up .now { font-size: 12.5px; color: var(--gold); line-height: 1.3; }
-  .up .dots { white-space: nowrap; margin-top: 3px; line-height: 1; }
-  .up .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: rgba(246,239,224,.18); margin-right: 4px; }
-  .up .dot.on { background: var(--gold); }
-  .up .lv { font-size: 12px; color: rgba(246,239,224,.6); }
-  .up .side { flex: none; width: 92px; text-align: center; }
-  .up .btn { min-width: 0; width: 92px; padding: 0 6px; font-size: 14px; min-height: 42px; }
-  .up .need { font-size: 11px; color: rgba(246,239,224,.5); margin-top: 3px; }
-  .up.bought { background: rgba(111,174,61,.25); }
-  .up.short { background: rgba(214,58,42,.22); }
-  .up .maxed { font: 400 14px/42px Impact, "Arial Narrow", sans-serif; color: rgba(246,239,224,.5); }
+  .up .name { font: 400 18px/1.1 var(--display); }
+  .up .desc { font-size: 13px; color: var(--soft); line-height: 1.3; }
+  .up .now { font-size: 13px; font-weight: 800; color: var(--leaf); line-height: 1.3; }
+  .up .dots { white-space: nowrap; margin-top: 4px; line-height: 1; }
+  .up .dot { display: inline-block; box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); background: var(--cream); margin-right: 4px; }
+  .up .dot.on { background: var(--sun); }
+  .up .lv { font-size: 12.5px; color: var(--soft); }
+  .up .side { flex: none; width: 96px; text-align: center; }
+  .up .btn { min-width: 0; width: 96px; padding: 0 6px; font-size: 16px; min-height: 46px; }
+  .up .need { font-size: 12px; color: var(--soft); margin-top: 6px; }
+  .up.bought { background: rgba(67,196,99,.4); }
+  .up.short { background: rgba(255,111,156,.4); }
+  .up .maxed { font: 400 14px/46px var(--display); color: var(--soft); }
 
-  /* corner buttons */
-  #corner { position: fixed; right: 10px; top: 52px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
-  .ibtn { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #0e0c0a; background: rgba(29,26,22,.8); color: var(--cream); cursor: pointer; padding: 0; touch-action: manipulation; display: grid; place-items: center; }
-  .ibtn svg { width: 22px; height: 22px; }
+  /* corner buttons. The way home shows only while the frog waits on the pad: never during a run. */
+  #corner { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(52px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+  #corner .pair { display: flex; gap: 10px; }
+  .ibtn { position: relative; box-sizing: border-box; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--ink); background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 var(--ink);
+          cursor: pointer; padding: 0; touch-action: manipulation; display: grid; place-items: center; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .ibtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .ibtn svg { width: 24px; height: 24px; }
+  .ibtn .mark { width: 34px; height: 34px; }
   .ibtn.off .wave { display: none; }
   .ibtn:not(.off) .slash { display: none; }
-  #btnShopHud { border-radius: 22px; width: auto; padding: 0 14px 0 10px; display: flex; gap: 6px; font: 400 14px/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-  #btnShopHud.pulse { border-color: var(--gold); animation: pulse2 1s ease-in-out infinite; }
-  @keyframes pulse2 { 50% { box-shadow: 0 0 0 5px rgba(240,207,90,.45); } }
+  #btnShopHud { border-radius: 999px; width: auto; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 4px; background: var(--sun); font: 400 16px/1 var(--display); }
+  #btnShopHud.pulse { animation: pulse2 1s ease-in-out infinite; }
+  @keyframes pulse2 { 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 6px rgba(255,111,156,.6); } }
 
-  @media (max-width: 480px) { .panel { padding: 14px 14px 12px; } .panel h1 { font-size: 26px; } .panel .big { font-size: 44px; } .up { gap: 8px; } .up .side, .up .btn { width: 80px; } .step span { font-size: 12px; } }
-  @media (max-height: 460px) { .panel .big { font-size: 38px; margin: 2px 0; } .panel { padding: 10px 16px; } .goals { margin-top: 4px; padding-top: 4px; } }
+  @media (max-width: 480px) { .panel { padding: 14px 14px 16px; } .panel h1 { font-size: 28px; } .panel .big { font-size: 46px; } .up { gap: 8px; } .up .side, .up .btn { width: 86px; } .step span { font-size: 12.5px; } .step { padding-inline: 4px; } }
+  @media (max-height: 460px) { .panel .big { font-size: 38px; margin: 2px 0; } .panel { padding: 10px 16px; } .goals { margin-top: 4px; padding-top: 4px; } #end .home { margin-top: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .btn.pulse, #btnShopHud.pulse { animation: none; box-shadow: 0 4px 0 var(--ink), 0 0 0 5px rgba(255,111,156,.6); } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="frogmark" viewBox="0 0 64 64">
+  <g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g>
+  <g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g>
+  <circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/>
+  <circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+</symbol></svg>
 <div id="stage"><canvas id="c"></canvas></div>
 
 <div id="corner">
-  <button class="ibtn" id="btnSound" aria-label="Sound on or off">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M17 9l5 6M22 9l-5 6"/></svg>
-  </button>
+  <div class="pair">
+    <a class="ibtn" id="btnHome" href="/" aria-label="Frogee Studios: all the games" title="All the games"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#frogmark"/></svg></a>
+    <button class="ibtn" id="btnSound" aria-label="Sound on or off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+  </div>
   <button class="ibtn" id="btnShopHud" hidden><span class="cap"></span>Upgrades</button>
 </div>
 
@@ -120,8 +149,7 @@
     <div class="step"><b>2. Watch</b><span>The mark ahead shows the next landing. Red means the run is about to end.</span></div>
     <div class="step"><b>3. Save it</b><span class="kb">Click to grab a bird, wire, balloon or drone with your tongue.</span><span class="tp">Tap to grab a bird, wire, balloon or drone with your tongue.</span></div>
   </div>
-  <p class="sub">Grab caps, eat flies, bounce on things. Spend caps on upgrades between runs.</p>
-  <p class="foot"><a href="/">frogeestudios.com</a></p>
+  <p class="sub" style="margin-bottom:0">Grab caps, eat flies, bounce on things. Spend caps on upgrades between runs.</p>
 </div>
 
 <div id="end" class="panel" hidden>
@@ -133,8 +161,8 @@
   <div id="endGoals" class="goals"></div>
   <div class="row"><button class="btn go" id="btnAgain">Again</button><button class="btn" id="btnShop">Upgrades</button></div>
   <p id="endNext"></p>
-  <p class="foot kb">Space: again &middot; U: upgrades &middot; <a href="/">frogeestudios.com</a></p>
-  <p class="foot tp"><a href="/">frogeestudios.com</a></p>
+  <p class="foot kb">Space: again &middot; U: upgrades</p>
+  <a class="btn ghost home" href="/"><svg class="mark" width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><use href="#frogmark"/></svg>All the games</a>
 </div>
 
 <div id="shop" class="panel" hidden>

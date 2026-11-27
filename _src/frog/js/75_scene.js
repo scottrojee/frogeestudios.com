@@ -238,7 +238,7 @@ function drawSigns(c, vx0, vx1) {
     c.fillStyle = sc('#5a4a3a'); c.fillRect(x - 2, y - 34 + bob, 4, 36);
     if (s.type === 'water') { c.fillStyle = sc('#e2574c'); c.beginPath(); c.ellipse(x, y + bob, 9, 5, 0, 0, TAU); c.fill(); }
     rrect(c, x - 20, y - 50 + bob, 40, 18, 3); c.fillStyle = sc('#f3ead6'); c.fill(); c.strokeStyle = sc('#3a2f24'); c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = sc('#3a2f24'); c.font = `12px ${DISPLAY}`; c.fillText(`${k * 100} m`, x, y - 40.5 + bob);
+    c.fillStyle = sc('#3a2f24'); c.font = `12px ${SIGN}`; c.fillText(`${k * 100} m`, x, y - 40.5 + bob);
   }
   for (let i = 1; i < ZONES.length; i++) {
     const x = START_X + ZONES[i].at * T.PX_PER_M;
@@ -246,13 +246,13 @@ function drawSigns(c, vx0, vx1) {
     const y = Math.min(surfaceY(x - 60), surfaceY(x + 60), GROUND_Y) - 170;
     c.fillStyle = sc('#4a3a2c'); c.fillRect(x - 64, y, 5, GROUND_Y - y + 12); c.fillRect(x + 59, y, 5, GROUND_Y - y + 12);
     rrect(c, x - 70, y - 4, 140, 34, 5); c.fillStyle = sc('#2c5f8a'); c.fill(); c.strokeStyle = sc('#f3ead6'); c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = sc('#f3ead6'); c.font = `17px ${DISPLAY}`; c.fillText(ZONES[i].name.toUpperCase(), x, y + 14);
+    c.fillStyle = sc('#f3ead6'); c.font = `17px ${SIGN}`; c.fillText(ZONES[i].name.toUpperCase(), x, y + 14);
   }
   if (world.bestX && world.bestX > vx0 - 40 && world.bestX < vx1 + 40) {
     const x = world.bestX, y = surfaceY(x), wv = Math.sin(tNow * 5) * 2;
     c.fillStyle = sc('#e9e4d6'); c.fillRect(x - 1.5, y - 62, 3, 64);
     c.beginPath(); c.moveTo(x + 1, y - 62); c.lineTo(x + 34, y - 55 + wv); c.lineTo(x + 1, y - 46); c.closePath(); c.fillStyle = '#f0cf5a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = INK; c.font = `9px ${DISPLAY}`; c.fillText('BEST', x + 13, y - 54 + wv * 0.4);
+    c.fillStyle = INK; c.font = `9px ${SIGN}`; c.fillText('BEST', x + 13, y - 54 + wv * 0.4);
   }
   c.textBaseline = 'alphabetic';
 }
@@ -547,12 +547,12 @@ function drawHud(c) {
   const m = distM();
   const small = W < 560, fs = small ? 32 : 44, pad = small ? 12 : 20;
   shadowText(c, `${m} m`, pad, pad + fs * 0.78, `${fs}px ${DISPLAY}`, f.newBest || (f.passedBest && f.state !== 'ended') ? '#f0cf5a' : '#fffdf2');
-  shadowText(c, `best ${save.best} m  ·  ${ZONES[f.zone].name}`, pad + 2, pad + fs * 0.78 + 20, `14px ${BODY}`, 'rgba(255,253,242,.9)');
+  shadowText(c, `best ${save.best} m  ·  ${ZONES[f.zone].name}`, pad + 2, pad + fs * 0.78 + 20, `700 14px ${BODY}`, 'rgba(255,253,242,.9)');
   // caps: the bank, plus what this run has picked up so far
   c.save(); c.translate(W - pad - 10, pad + 14); capSprite(c, 10, 0, false); c.restore();
   const run = f.picked + f.style + f.goalCaps;
   shadowText(c, `${save.caps}${run && f.state !== 'ended' ? ` +${run}` : ''}`, W - pad - 26, pad + 22, `24px ${DISPLAY}`, '#fffdf2', 'right');
-  if (memoryOnly) shadowText(c, 'progress will not be saved in this browser', pad, H - 34, `12px ${BODY}`, 'rgba(255,253,242,.7)');
+  if (memoryOnly) shadowText(c, 'progress will not be saved in this browser', pad, H - 34, `700 12px ${BODY}`, 'rgba(255,253,242,.7)');
 
   if (f.state === 'flying' || f.state === 'sliding') {
     const right = cam.x + W / 2 / Z();
@@ -568,22 +568,23 @@ function drawHud(c) {
     // the three open goals, and the one-line reminder of the controls
     const gy = pad + fs * 0.78 + 46;
     shadowText(c, 'GOALS', pad + 2, gy, `13px ${DISPLAY}`, '#8fd35a');
-    save.goals.forEach((gi, i) => { const g = goalAt(gi); shadowText(c, `${g.t}  +${g.r}`, pad + 2, gy + 19 + i * 19, `13.5px ${BODY}`, 'rgba(255,253,242,.92)'); });
+    save.goals.forEach((gi, i) => { const g = goalAt(gi); shadowText(c, `${g.t}  +${g.r}`, pad + 2, gy + 19 + i * 19, `700 ${small ? 12.5 : 13.5}px ${BODY}`, 'rgba(255,253,242,.92)'); });
     const txt = mouse.touch ? 'hold to charge · drag to aim · let go · tap to save it' : 'hold to charge · release to jump · click to save it · U upgrades';
-    shadowText(c, txt, W / 2, H - 16, `${small ? 12 : 14}px ${BODY}`, 'rgba(255,253,242,.85)', 'center');
+    shadowText(c, txt, W / 2, H - 16, `700 ${small ? 12 : 14}px ${BODY}`, 'rgba(255,253,242,.85)', 'center');
   }
   // banner: a goal met or a new part of the city
   const b = banners[0];
   if (b) {
     const u = b.age / b.life, slide = u < 0.08 ? u / 0.08 : u > 0.9 ? (1 - u) / 0.1 : 1;
-    let fz = small ? 13 : 15; c.font = `${fz}px ${BODY}`;
-    const tw0 = c.measureText(b.txt).width; if (tw0 > W - 110) { fz *= (W - 110) / tw0; c.font = `${fz}px ${BODY}`; }
+    let fz = small ? 13 : 15; c.font = `700 ${fz}px ${BODY}`;
+    const tw0 = c.measureText(b.txt).width; if (tw0 > W - 110) { fz *= (W - 110) / tw0; c.font = `700 ${fz}px ${BODY}`; }
     const tw = c.measureText(b.txt).width; c.font = `${fz + 2}px ${DISPLAY}`; const hw = c.measureText(b.title).width;
     const bw = tw + hw + 40, bx = W / 2 - bw / 2, by = (small ? 62 : 16) - (1 - slide) * 70;
-    rrect(c, bx, by, bw, 34, 17); c.fillStyle = 'rgba(23,20,15,.92)'; c.fill(); c.strokeStyle = b.col; c.lineWidth = 2; c.stroke();
+    rrect(c, bx, by + 3, bw, 34, 17); c.fillStyle = '#16302b'; c.fill();
+    rrect(c, bx, by, bw, 34, 17); c.fillStyle = b.col; c.fill(); c.strokeStyle = '#16302b'; c.lineWidth = 3; c.stroke();
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillStyle = b.col; c.font = `${fz + 2}px ${DISPLAY}`; c.fillText(b.title, bx + 14, by + 18);
-    c.fillStyle = '#fffdf2'; c.font = `${fz}px ${BODY}`; c.fillText(b.txt, bx + 14 + hw + 12, by + 18);
+    c.fillStyle = '#16302b'; c.font = `${fz + 2}px ${DISPLAY}`; c.fillText(b.title, bx + 14, by + 18);
+    c.fillStyle = '#16302b'; c.font = `700 ${fz}px ${BODY}`; c.fillText(b.txt, bx + 14 + hw + 12, by + 18);
     c.textBaseline = 'alphabetic';
   }
 }

@@ -7,12 +7,12 @@ Namecheap domain.
 |---|---|
 | `index.html` | home: the game catalog (one `<li class="game">` per game); the frog in the hero is inline SVG |
 | `privacy/index.html` | the privacy policy: the browser games and this site |
-| `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code, no assets). **Built file: do not edit by hand** |
-| `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js` |
-| `blob/index.html` | The Blob, a one-file browser game (Canvas, no assets); forms and unlock thresholds are tables at the top of its script |
+| `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code; its only outside files are the site's two typefaces). **Built file: do not edit by hand** |
+| `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js`; the look of the panels and buttons is the `<style>` in `shell.html` |
+| `blob/index.html` | The Blob, a one-file browser game (Canvas; its only outside files are the site's two typefaces); forms and unlock thresholds are tables at the top of its script |
 | `assets/site.css` | the one stylesheet: colours are variables at the top; the page is a pond (sky, waterline, water, deep end) |
-| `assets/fonts/` | the two typefaces, served from this site (no Google Fonts on the site pages): Bagel Fat One for headings, Nunito for text. Both are under the SIL Open Font License; the licence texts sit beside them |
-| `assets/img/favicon.svg` | the frog mark: browser tab icon and the logo in the header |
+| `assets/fonts/` | the two typefaces, served from this site and used by the site pages and both games (nothing on the site calls Google Fonts): Bagel Fat One for headings, Nunito for text. Both are under the SIL Open Font License; the licence texts sit beside them |
+| `assets/img/favicon.svg` | the frog mark: browser tab icon and the logo in the header. Both games carry a copy of it as their button back to the site |
 | `assets/img/games/` | one 880x550 thumbnail per game, a screenshot of the game itself |
 | `CNAME` | tells GitHub Pages the custom domain |
 
@@ -44,7 +44,7 @@ Edit the HTML, push to `main`. Pages redeploys in about a minute.
 
 ## Adding a game
 
-1. Put the game in its own folder as `<name>/index.html`, with a link back to `/`.
+1. Put the game in its own folder as `<name>/index.html`, with a link back to `/` (both games use the frog mark as a round button; `tools/site-taps.mjs` finds it as `a[href="/"]`).
 2. Screenshot it and save an 880x550 JPG to `assets/img/games/<name>.jpg`.
 3. In `index.html`, copy one whole `<li class="game"> ... </li>` block and paste it as the first one in the list (newest first).
    Change the link, the picture, the name, the one-sentence description and the kind/controls line. Nothing else:
@@ -57,6 +57,7 @@ Edit the HTML, push to `main`. Pages redeploys in about a minute.
 - `node tools/shot.mjs [words]`: screenshots of the game (desktop, phone, each part of the city, the shop) into `_src/frog/shots/`, using the Edge already on the PC.
 - `node tools/sim.mjs runs` / `career`: plays hundreds of runs with no screen: distance and caps per upgrade loadout, and how fast a fresh save can buy things.
 - `node tools/smoke.mjs`: plays the built page with real mouse events, sound on, from a fresh save and from a version-1 save; fails on any page error.
+- `node tools/game-buttons.mjs [edge] [webkit] [blob] [frog]`: presses every control inside both games with a real mouse press (desktop) and a real finger tap (phone), in Edge and in WebKit, and fails when a press changes nothing. The Blob: sound, every food and action (from a fresh save and from a save with all of them unlocked), poking and petting the blob, Hint, field-guide tiles, reset with keep and erase, the home button. Gutter Frog: sound, launch, tongue, the end card's Again and Upgrades, a press beside the end card, the Upgrades button by the pad, buying an upgrade and a colour, Wear, closing the shop, both home buttons. On the phone it also fails any control under 44 x 44 px.
 - `node tools/site-taps.mjs`: clicks and taps every game tile (picture, name, words, Play button), the hero button, the header links and each game's link home, in Edge and in WebKit (the iPhone engine; `npx playwright-core install webkit` once), on a desktop and a phone screen, and fails if a press goes nowhere. Run it after any change to the site pages.
 - `node tools/loud.mjs [older copy of 20_audio.js]`: prints how loud each sound is (peak, and the loudest 50 ms), so a sound change can be measured before and after.
 

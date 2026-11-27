@@ -213,7 +213,7 @@ function padSprite(c, tier, ch, kick) {
   c.lineJoin = 'round';
   rrect(c, 0, 6, 100, 56, 3); inkPath(c, sc('#3f7d5a'), 2.2);
   c.fillStyle = sc('#2f6246'); for (const y of [20, 40]) c.fillRect(8, y, 84, 4);
-  c.fillStyle = sc('#f3ead6'); c.font = `bold 11px ${DISPLAY}`; c.textAlign = 'center'; c.fillText('FROGEE', 50, 35);
+  c.fillStyle = sc('#f3ead6'); c.font = `bold 11px ${SIGN}`; c.textAlign = 'center'; c.fillText('FROGEE', 50, 35);
   rrect(c, -3, 0, 106, 9, 3); inkPath(c, sc('#2f6246'), 2.2);
   for (const x of [10, 90]) { c.beginPath(); c.arc(x, 62, 5, 0, TAU); inkPath(c, '#25262b', 1.8); }
   const fx0 = 50; // the frog sits over x = 50

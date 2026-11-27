@@ -1,11 +1,13 @@
 // ---------------------------------------------------------------- panels (HTML, so they reflow on a phone)
 const el = {};
-for (const id of ['hint', 'end', 'shop', 'endReason', 'endM', 'endBest', 'endSplit', 'endTotal', 'endGoals', 'endNext', 'shopCaps', 'shopList', 'btnAgain', 'btnShop', 'btnClose', 'btnSound', 'btnShopHud', 'corner']) el[id] = document.getElementById(id);
+for (const id of ['hint', 'end', 'shop', 'endReason', 'endM', 'endBest', 'endSplit', 'endTotal', 'endGoals', 'endNext', 'shopCaps', 'shopList', 'btnAgain', 'btnShop', 'btnClose', 'btnSound', 'btnShopHud', 'btnHome', 'corner']) el[id] = document.getElementById(id);
 el.btnAgain.addEventListener('click', () => { audioInit(); sfx.click(); restart(); });
 el.btnShop.addEventListener('click', () => { audioInit(); sfx.click(); toggleShop(); });
 el.btnShopHud.addEventListener('click', () => { audioInit(); sfx.click(); toggleShop(); });
 el.btnClose.addEventListener('click', () => { sfx.click(); toggleShop(); });
 el.btnSound.addEventListener('click', () => { setSound(!save.sound); syncSoundBtn(); sfx.click(); });
+// ask for the two typefaces now, so the words drawn on the canvas have them from the first frames
+try { document.fonts.load('16px "Bagel Fat One"'); document.fonts.load('700 16px Nunito'); } catch (e) {}
 function syncSoundBtn() { el.btnSound.classList.toggle('off', !save.sound); }
 
 const affordable = () => UPGRADES.filter(u => save.up[u.id] < u.max && u.cost(save.up[u.id]) <= save.caps);
@@ -128,6 +130,9 @@ function syncPanels() {
   if (!ui.shop && !el.shop.hidden) el.shop.hidden = true;
   const showShopBtn = f.state === 'ready' && save.seen && !ui.shop;
   if (el.btnShopHud.hidden === showShopBtn) { el.btnShopHud.hidden = !showShopBtn; if (showShopBtn) el.btnShopHud.classList.toggle('pulse', affordable().length > 0); }
+  // the way back to the site is there only while the frog waits on the pad, never during a run
+  const showHome = f.state === 'ready' && !ui.shop;
+  if (el.btnHome.hidden === showHome) el.btnHome.hidden = !showHome;
   const showCorner = !ui.shop && !showEnd;
   if (el.corner.hidden === showCorner) el.corner.hidden = !showCorner;
 }

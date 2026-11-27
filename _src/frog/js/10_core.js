@@ -5,8 +5,11 @@ const DEG = Math.PI / 180, TAU = Math.PI * 2;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mixHex(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${Math.round(lerp(A[0], B[0], t))},${Math.round(lerp(A[1], B[1], t))},${Math.round(lerp(A[2], B[2], t))})`; }
-const DISPLAY = 'Impact, "Arial Narrow", "Helvetica Neue", sans-serif';
-const BODY = 'Georgia, "Times New Roman", serif';
+// The words over the game (distance, caps, goals, pop-ups) use the site's two typefaces; shell.html loads them.
+// Signs that stand in the city keep their own narrow lettering.
+const DISPLAY = '"Bagel Fat One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
+const BODY = 'Nunito, system-ui, "Segoe UI", sans-serif';
+const SIGN = 'Impact, "Arial Narrow", "Helvetica Neue", sans-serif';
 const INK = '#17140f';
 
 // ---------------------------------------------------------------- save
