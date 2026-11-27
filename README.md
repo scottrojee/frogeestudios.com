@@ -6,7 +6,7 @@ Namecheap domain.
 | Path | What |
 |---|---|
 | `index.html` | home: the game catalog (one `<article class="card tile">` per game) |
-| `privacy/index.html` | the privacy policy: browser games, this site, and a Beam Them Back section kept because Steam's "privacy policy" link was planned to point here |
+| `privacy/index.html` | the privacy policy: the browser games and this site |
 | `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code, no assets). **Built file: do not edit by hand** |
 | `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js` |
 | `blob/index.html` | The Blob, a one-file browser game (Canvas, no assets); forms and unlock thresholds are tables at the top of its script |
@@ -57,9 +57,8 @@ Edit the HTML, push to `main`. Pages redeploys in about a minute.
 
 ## State (2026-11-27)
 
-Live at https://frogeestudios.com over HTTPS. The site was reworked on 2026-11-27 from a studio page for Beam
-Them Back into a catalog of browser games. The Beam Them Back page, trailer and store art were removed, so the old
-`/beam-them-back/` address returns GitHub's 404 page. Git history has all of it (last commit with it: `2829b74`).
+Live at https://frogeestudios.com over HTTPS. The site was reworked on 2026-11-27 from a studio page for one PC game into a catalog of
+browser games. Git history has the old pages (last commit with them: `2829b74`).
 
 Gotcha learned the hard way: a Namecheap **URL Redirect Record** publishes a hidden A record (`192.64.119.212`)
 that makes GitHub refuse the certificate. Delete it, wait out the 30-minute TTL, then remove and re-add the custom
