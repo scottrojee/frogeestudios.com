@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frogee Studios</title>
-<meta name="description" content="Frogee Studios makes small co-op games for PC. First up: Beam Them Back, a goofy 1950s B-movie alien invasion for one to four players.">
-<meta property="og:title" content="Frogee Studios">
-<meta property="og:description" content="Small co-op games for PC. First up: Beam Them Back.">
-<meta property="og:image" content="https://frogeestudios.com/assets/img/header.jpg">
+<title>Frogee Studios: free browser games</title>
+<meta name="description" content="Frogee Studios makes small, free games you play in your browser. No ads, no accounts, nothing to install.">
+<meta property="og:title" content="Frogee Studios: free browser games">
+<meta property="og:description" content="Small, free games you play in your browser. No ads, no accounts, nothing to install.">
+<meta property="og:image" content="https://frogeestudios.com/assets/img/games/frog.jpg">
 <meta property="og:url" content="https://frogeestudios.com/">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,8 +25,6 @@
     </a>
     <nav>
       <a href="#games">Games</a>
-      <a href="/frog/">Gutter Frog</a>
-      <a href="/blob/">The Blob</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
       <a href="/privacy/">Privacy</a>
@@ -35,31 +33,46 @@
 </header>
 
 <div class="hero">
-  <img class="bg" src="assets/img/hero.jpg" alt="">
-  <div class="shade"></div>
   <div class="wrap">
-    <h1>Small co-op games<br>for PC.</h1>
-    <p class="lede">Frogee Studios is a one-person studio. We make games you play with three friends on a
-      weeknight, finish in a sitting, and want to run again.</p>
-    <a class="btn" href="/beam-them-back/">Our first game</a>
+    <h1>Small games.<br>Right in your browser.</h1>
+    <p class="lede">Frogee Studios is a one-person studio. Every game here is free and starts the moment you
+      open it. Nothing to install, no account, no ads.</p>
+    <a class="btn" href="#games">Pick a game</a>
   </div>
 </div>
 
 <section id="games">
   <div class="wrap">
-    <div class="kicker">Now in the works</div>
-    <div class="game">
-      <a href="/beam-them-back/" class="card" aria-label="Beam Them Back">
-        <img src="assets/img/header.jpg" alt="Beam Them Back: a flying saucer over a desert drive-in at dusk">
-      </a>
-      <div>
-        <h2>Beam Them Back</h2>
-        <p>A goofy 1950s B-movie alien invasion. Build by day, hold the doors by night, rescue the town.
-          Solo or with up to three friends. Fifteen waves, five roadside places, eight species, and a boss
-          that lands every fifth one.</p>
-        <p><a class="btn" href="/beam-them-back/">Screenshots and details</a></p>
-        <p class="note">Coming to Steam for Windows. The Steam page will be linked here the day it goes up.</p>
-      </div>
+    <div class="kicker">The catalog</div>
+    <h2>Games</h2>
+    <!-- To add a game: copy one <article class="card tile"> block, point it at the game's folder, and add a
+         880x550 thumbnail to assets/img/games/. Newest first. -->
+    <div class="catalog">
+
+      <article class="card tile">
+        <a class="thumb" href="/blob/" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/games/blob.jpg" width="880" height="550" alt="">
+        </a>
+        <div class="body">
+          <h3>The Blob</h3>
+          <p>Feed, pet and poke a gray blob, and see what it turns into. There are 94 forms to find.</p>
+          <p class="tags">Collecting &middot; Mouse or touch</p>
+          <a class="btn" href="/blob/">Play The Blob</a>
+        </div>
+      </article>
+
+      <article class="card tile">
+        <a class="thumb" href="/frog/" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/games/frog.jpg" width="880" height="550" alt="">
+        </a>
+        <div class="body">
+          <h3>Gutter Frog</h3>
+          <p>Launch a frog across a grey city and keep it in the air with its tongue. Go further each run.</p>
+          <p class="tags">Arcade &middot; Mouse, keyboard or touch</p>
+          <a class="btn" href="/frog/">Play Gutter Frog</a>
+        </div>
+      </article>
+
     </div>
   </div>
 </section>
@@ -69,18 +82,18 @@
     <div class="kicker">How we make things</div>
     <div class="cols">
       <div class="card"><div class="body">
-        <h3>No ads. Ever.</h3>
-        <p>You pay once, you get the game. Nothing inside it is trying to sell you anything.</p>
+        <h3>Free. No ads.</h3>
+        <p>Every game here is free to play. Nothing inside one is trying to sell you anything.</p>
       </div></div>
       <div class="card"><div class="body">
-        <h3>No accounts, no tracking you did not say yes to.</h3>
-        <p>Our games run without an account. Anonymous play-logs help us fix bugs, and they are off until
-          you switch them on. <a href="/privacy/">The whole policy</a> fits on one page.</p>
+        <h3>No accounts, no tracking.</h3>
+        <p>The games run without an account and send nothing about you anywhere. Your progress is saved in
+          your own browser. <a href="/privacy/">The whole policy</a> fits on one page.</p>
       </div></div>
       <div class="card"><div class="body">
-        <h3>Friends first.</h3>
-        <p>Every game is built for the call with your friends: quick to host, quick to join, and it works
-          with a controller from the title card to the credits.</p>
+        <h3>Open and play.</h3>
+        <p>Each game is a single page. It works on a computer or a phone, and there is nothing to
+          download.</p>
       </div></div>
     </div>
   </div>
@@ -90,7 +103,7 @@
   <div class="wrap">
     <div class="kicker">Say hello</div>
     <h2>Contact</h2>
-    <p>Bugs, questions, press, or you just want to tell us about a run:
+    <p>Bugs, questions, or you just want to tell us about a run:
       <a href="mailto:contact@frogeestudios.com">contact@frogeestudios.com</a>.</p>
   </div>
 </section>
