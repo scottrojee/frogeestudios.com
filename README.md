@@ -57,6 +57,7 @@ Edit the HTML, push to `main`. Pages redeploys in about a minute.
 - `node tools/shot.mjs [words]`: screenshots of the game (desktop, phone, each part of the city, the shop) into `_src/frog/shots/`, using the Edge already on the PC.
 - `node tools/sim.mjs runs` / `career`: plays hundreds of runs with no screen: distance and caps per upgrade loadout, and how fast a fresh save can buy things.
 - `node tools/smoke.mjs`: plays the built page with real mouse events, sound on, from a fresh save and from a version-1 save; fails on any page error.
+- `node tools/site-taps.mjs`: clicks and taps every game tile (picture, name, words, Play button), the hero button, the header links and each game's link home, in Edge and in WebKit (the iPhone engine; `npx playwright-core install webkit` once), on a desktop and a phone screen, and fails if a press goes nowhere. Run it after any change to the site pages.
 - `node tools/loud.mjs [older copy of 20_audio.js]`: prints how loud each sound is (peak, and the loudest 50 ms), so a sound change can be measured before and after.
 
 ## State (2026-11-27)

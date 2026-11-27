@@ -144,7 +144,11 @@ section { padding: clamp(36px, 6vw, 68px) 0 clamp(52px, 7vw, 84px); }
 .game img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 3px solid var(--ink); border-radius: 16px; background: var(--ink); }
 .game h3 { margin: 16px 8px 6px; font-size: 1.65rem; }
 .game h3 a { text-decoration: none; }
-.game h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 23px; }  /* the whole tile is the link */
+/* The whole tile is the link: the name's link is stretched over the tile. It must stay ON TOP of everything in the
+   tile (z-index), and the Play button must let presses through to it (pointer-events): when the tile is hovered or
+   tapped the button moves, which lifts it above an unstacked overlay and swallows the press. tools/site-taps.mjs checks this. */
+.game h3 a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 23px; }
+.game .play { pointer-events: none; }
 .game h3 a:focus-visible { outline: none; }
 .game h3 a:focus-visible::after { outline: 4px solid var(--ink); outline-offset: 5px; }
 .game p { margin: 0 8px 10px; }
