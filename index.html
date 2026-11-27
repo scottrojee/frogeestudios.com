@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frogee Studios: free browser games</title>
 <meta name="description" content="Frogee Studios makes small, free games you play in your browser. No ads, no accounts, nothing to install.">
+<meta name="theme-color" content="#fff3c7">
 <meta property="og:title" content="Frogee Studios: free browser games">
 <meta property="og:description" content="Small, free games you play in your browser. No ads, no accounts, nothing to install.">
 <meta property="og:image" content="https://frogeestudios.com/assets/img/games/frog.jpg">
 <meta property="og:url" content="https://frogeestudios.com/">
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
+<a class="skip" href="#games">Skip to the games</a>
 
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/">
-      <img class="frog" src="assets/img/favicon.svg" alt="">
-      <span class="display">Frogee Studios</span>
+      <img src="/assets/img/favicon.svg" width="46" height="46" alt="">
+      <span class="wordmark">Frogee <span>Studios</span></span>
     </a>
-    <nav>
+    <nav aria-label="Site">
       <a href="#games">Games</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
@@ -32,86 +32,156 @@
   </div>
 </header>
 
-<div class="hero">
+<div class="hero shore">
   <div class="wrap">
-    <h1>Small games.<br>Right in your browser.</h1>
-    <p class="lede">Frogee Studios is a one-person studio. Every game here is free and starts the moment you
-      open it. Nothing to install, no account, no ads.</p>
-    <a class="btn" href="#games">Pick a game</a>
+    <div class="words">
+      <h1>Small <em>free</em> games, right in your browser.</h1>
+      <p class="lede">Frogee Studios is a one-person studio. Every game here is free and starts as soon as you
+        open it. No ads, no account, nothing to install.</p>
+      <a class="btn" href="#games">Pick a game</a>
+    </div>
+
+    <!-- The frog. Drawn here so its fly, eyelids and lily pad can move; purely decorative. -->
+    <div class="pondside" aria-hidden="true">
+      <svg viewBox="0 0 460 350" role="presentation" focusable="false">
+        <defs>
+          <g id="frog-shape">
+            <ellipse cx="158" cy="272" rx="50" ry="36"/>
+            <ellipse cx="362" cy="272" rx="50" ry="36"/>
+            <circle cx="212" cy="140" r="42"/>
+            <circle cx="308" cy="140" r="42"/>
+            <path d="M158 300C136 206 186 144 260 144s124 62 102 156Z"/>
+          </g>
+        </defs>
+        <circle cx="300" cy="150" r="140" fill="#ffd23f"/>
+        <g class="floaty">
+          <ellipse cx="260" cy="308" rx="190" ry="30" fill="#2fa24f" stroke="#16302b" stroke-width="6"/>
+          <path d="M96 304q60 -16 150 -16" fill="none" stroke="#7fe08f" stroke-width="5" stroke-linecap="round"/>
+          <use href="#frog-shape" fill="#16302b" stroke="#16302b" stroke-width="12" stroke-linejoin="round"/>
+          <use href="#frog-shape" fill="#43c463"/>
+          <path d="M202 300c0-52 116-52 116 0Z" fill="#d6f7a6"/>
+          <path d="M150 300c-22-12-22-48 6-58M370 300c22-12 22-48-6-58" fill="none" stroke="#16302b" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#2fa24f" stroke="#16302b" stroke-width="5">
+            <ellipse cx="212" cy="302" rx="26" ry="11"/>
+            <ellipse cx="308" cy="302" rx="26" ry="11"/>
+          </g>
+          <circle cx="186" cy="222" r="12" fill="#ff9dba"/>
+          <circle cx="334" cy="222" r="12" fill="#ff9dba"/>
+          <g fill="#fff" stroke="#16302b" stroke-width="5">
+            <circle cx="212" cy="140" r="27"/>
+            <circle cx="308" cy="140" r="27"/>
+          </g>
+          <circle cx="202" cy="132" r="12" fill="#16302b"/>
+          <circle cx="298" cy="132" r="12" fill="#16302b"/>
+          <circle cx="198" cy="127" r="4" fill="#fff"/>
+          <circle cx="294" cy="127" r="4" fill="#fff"/>
+          <g class="lids" fill="#43c463" stroke="#16302b" stroke-width="5">
+            <circle cx="212" cy="140" r="27"/>
+            <circle cx="308" cy="140" r="27"/>
+          </g>
+          <path d="M204 216q56 34 112 0" fill="none" stroke="#16302b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M246 236C170 252 100 204 92 122" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
+          <path d="M246 236C170 252 100 204 92 122" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+        </g>
+        <g class="fly">
+          <g fill="#fff" stroke="#16302b" stroke-width="3">
+            <g transform="rotate(-30 84 80)"><ellipse class="wing" cx="84" cy="66" rx="8" ry="14"/></g>
+            <g transform="rotate(30 96 80)"><ellipse class="wing" cx="96" cy="66" rx="8" ry="14"/></g>
+          </g>
+          <ellipse cx="90" cy="84" rx="13" ry="10" fill="#16302b"/>
+          <circle cx="85" cy="82" r="2.5" fill="#fff"/>
+          <circle cx="95" cy="82" r="2.5" fill="#fff"/>
+        </g>
+      </svg>
+    </div>
   </div>
 </div>
 
-<section id="games">
+<main>
+<section id="games" class="pond">
+  <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
-    <div class="kicker">The catalog</div>
     <h2>Games</h2>
-    <!-- To add a game: copy one <article class="card tile"> block, point it at the game's folder, and add a
-         880x550 thumbnail to assets/img/games/. Newest first. -->
-    <div class="catalog">
+    <p class="sub">Tap one to play it. They work on a computer or a phone.</p>
 
-      <article class="card tile">
-        <a class="thumb" href="/blob/" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/games/blob.jpg" width="880" height="550" alt="">
-        </a>
-        <div class="body">
-          <h3>The Blob</h3>
-          <p>Feed, pet and poke a gray blob, and see what it turns into. There are 94 forms to find.</p>
-          <p class="tags">Collecting &middot; Mouse or touch</p>
-          <a class="btn" href="/blob/">Play The Blob</a>
-        </div>
-      </article>
+    <!-- TO ADD A GAME: copy one whole <li class="game"> ... </li> block, paste it as the FIRST one
+         (newest first), and change the link, the picture, the name and the two lines of words.
+         Add an 880x550 screenshot to assets/img/games/. Colours and layout take care of themselves. -->
+    <ul class="games">
 
-      <article class="card tile">
-        <a class="thumb" href="/frog/" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/games/frog.jpg" width="880" height="550" alt="">
-        </a>
-        <div class="body">
-          <h3>Gutter Frog</h3>
-          <p>Launch a frog across a grey city and keep it in the air with its tongue. Go further each run.</p>
-          <p class="tags">Arcade &middot; Mouse, keyboard or touch</p>
-          <a class="btn" href="/frog/">Play Gutter Frog</a>
-        </div>
-      </article>
+      <li class="game">
+        <img src="/assets/img/games/blob.jpg" width="880" height="550" alt="">
+        <h3><a href="/blob/">The Blob</a></h3>
+        <p>Feed, pet and poke a gray blob, and see what it turns into. There are 94 forms to find.</p>
+        <p class="how">Collecting &middot; Mouse or touch</p>
+        <span class="play" aria-hidden="true">Play</span>
+      </li>
 
-    </div>
+      <li class="game">
+        <img src="/assets/img/games/frog.jpg" width="880" height="550" alt="">
+        <h3><a href="/frog/">Gutter Frog</a></h3>
+        <p>Launch a frog across the city and keep it in the air with its tongue. Go further each run.</p>
+        <p class="how">Arcade &middot; Mouse, keyboard or touch</p>
+        <span class="play" aria-hidden="true">Play</span>
+      </li>
+
+    </ul>
   </div>
 </section>
 
-<section id="about">
+<section id="about" class="pond pond-2">
+  <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap">
-    <div class="kicker">How we make things</div>
-    <div class="cols">
-      <div class="card"><div class="body">
+    <h2>How we make things</h2>
+    <ul class="promises">
+      <li>
+        <svg viewBox="0 0 76 76" aria-hidden="true">
+          <circle cx="38" cy="38" r="35" fill="#fffaea" stroke="#16302b" stroke-width="3"/>
+          <rect x="18" y="26" width="40" height="24" rx="6" fill="#ffd23f" stroke="#16302b" stroke-width="3"/>
+          <path d="M26 44l5-12 5 12M28 40h6M41 32v12h3a6 6 0 0 0 0-12Z" fill="none" stroke="#16302b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16 60L60 16" stroke="#16302b" stroke-width="9" stroke-linecap="round"/>
+          <path d="M16 60L60 16" stroke="#ff6f9c" stroke-width="4" stroke-linecap="round"/>
+        </svg>
         <h3>Free. No ads.</h3>
         <p>Every game here is free to play. Nothing inside one is trying to sell you anything.</p>
-      </div></div>
-      <div class="card"><div class="body">
+      </li>
+      <li>
+        <svg viewBox="0 0 76 76" aria-hidden="true">
+          <circle cx="38" cy="38" r="35" fill="#fffaea" stroke="#16302b" stroke-width="3"/>
+          <path d="M14 38q24-24 48 0q-24 24-48 0Z" fill="#fff" stroke="#16302b" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="38" cy="38" r="7" fill="#16302b"/>
+          <path d="M16 60L60 16" stroke="#16302b" stroke-width="9" stroke-linecap="round"/>
+          <path d="M16 60L60 16" stroke="#ff6f9c" stroke-width="4" stroke-linecap="round"/>
+        </svg>
         <h3>No accounts, no tracking.</h3>
         <p>The games run without an account and send nothing about you anywhere. Your progress is saved in
           your own browser. <a href="/privacy/">The whole policy</a> fits on one page.</p>
-      </div></div>
-      <div class="card"><div class="body">
+      </li>
+      <li>
+        <svg viewBox="0 0 76 76" aria-hidden="true">
+          <circle cx="38" cy="38" r="35" fill="#fffaea" stroke="#16302b" stroke-width="3"/>
+          <path d="M30 23v30l25-15Z" fill="#43c463" stroke="#16302b" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
         <h3>Open and play.</h3>
         <p>Each game is a single page. It works on a computer or a phone, and there is nothing to
           download.</p>
-      </div></div>
+      </li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <div class="hello">
+      <h2>Say hello</h2>
+      <p>Bugs, questions, or you just want to tell us about a run:</p>
+      <p><a class="mail" href="mailto:contact@frogeestudios.com">contact@frogeestudios.com</a></p>
     </div>
-  </div>
-</section>
-
-<section id="contact">
-  <div class="wrap">
-    <div class="kicker">Say hello</div>
-    <h2>Contact</h2>
-    <p>Bugs, questions, or you just want to tell us about a run:
-      <a href="mailto:contact@frogeestudios.com">contact@frogeestudios.com</a>.</p>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>&copy; 2026 Frogee Studios</span>
-    <span><a href="/privacy/">Privacy policy</a></span>
+    <div class="small">
+      <span>&copy; 2026 Frogee Studios</span>
+      <span><a href="/privacy/">Privacy policy</a></span>
+    </div>
   </div>
 </footer>
 

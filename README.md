@@ -1,16 +1,18 @@
 # frogeestudios.com
 
-Static site for Frogee Studios: a catalog of free browser games. No build step: plain HTML + one stylesheet, hosted on GitHub Pages behind the
+Static site for Frogee Studios: a catalog of free browser games. No build step: plain HTML + one stylesheet, no JavaScript on the site pages, hosted on GitHub Pages behind the
 Namecheap domain.
 
 | Path | What |
 |---|---|
-| `index.html` | home: the game catalog (one `<article class="card tile">` per game) |
+| `index.html` | home: the game catalog (one `<li class="game">` per game); the frog in the hero is inline SVG |
 | `privacy/index.html` | the privacy policy: the browser games and this site |
 | `frog/index.html` | Gutter Frog, a one-file browser game (Canvas, sounds made in code, no assets). **Built file: do not edit by hand** |
 | `_src/frog/` | Gutter Frog source (`js/*.js` + `shell.html`) and tools. `npm run build` writes `frog/index.html`; tuning constants are in `js/00_tuning.js` |
 | `blob/index.html` | The Blob, a one-file browser game (Canvas, no assets); forms and unlock thresholds are tables at the top of its script |
-| `assets/site.css` | the one stylesheet |
+| `assets/site.css` | the one stylesheet: colours are variables at the top; the page is a pond (sky, waterline, water, deep end) |
+| `assets/fonts/` | the two typefaces, served from this site (no Google Fonts on the site pages): Bagel Fat One for headings, Nunito for text. Both are under the SIL Open Font License; the licence texts sit beside them |
+| `assets/img/favicon.svg` | the frog mark: browser tab icon and the logo in the header |
 | `assets/img/games/` | one 880x550 thumbnail per game, a screenshot of the game itself |
 | `CNAME` | tells GitHub Pages the custom domain |
 
@@ -44,7 +46,9 @@ Edit the HTML, push to `main`. Pages redeploys in about a minute.
 
 1. Put the game in its own folder as `<name>/index.html`, with a link back to `/`.
 2. Screenshot it and save an 880x550 JPG to `assets/img/games/<name>.jpg`.
-3. Copy a tile in `index.html` (newest first) and point it at the folder.
+3. In `index.html`, copy one whole `<li class="game"> ... </li>` block and paste it as the first one in the list (newest first).
+   Change the link, the picture, the name, the one-sentence description and the kind/controls line. Nothing else:
+   the grid, the tilt and the colour of the Play button are worked out by the stylesheet from the tile's position.
 4. Name the game in the "browser games" section of `privacy/index.html`, and say there what it saves or sends.
 
 ## Gutter Frog tools (`_src/frog`, Node; `npm install` once)
