@@ -171,6 +171,14 @@
       if (calm) done(); else b.addEventListener('animationend', done, { once: true });
     };
 
+    // A double click on open water would highlight the nearest picture or words (the browser's "select a word").
+    // Stop that there; a double click on actual words still selects them.
+    document.addEventListener('mousedown', e => {
+      if (e.detail < 2 || !ponds.some(p => p.el.contains(e.target))) return;
+      const onWords = [...e.target.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!onWords) e.preventDefault();
+    });
+
     // A press on the water is a pointer going down and coming up in the same spot. (Not "click": iPhone Safari
     // sends no click for a tap on plain page background.) A drag to scroll moves too far, or is cancelled.
     let down = null;

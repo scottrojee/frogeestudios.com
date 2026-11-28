@@ -100,6 +100,23 @@ for (const [ename, launch] of engines) {
     const water = await page.evaluate(() => ({ ...document.documentElement.dataset }));
     // a rising bubble may be passing under the press, and then it pops instead: that is also a right answer
     check('pressing open water makes a ripple', +water.ripples >= 1 || +water.pops >= 2, JSON.stringify(water));
+    if (!touch) {
+      // a double click on open water must not select (highlight) the picture or words next to it
+      const g = await page.locator('.games').boundingBox(), vw = page.viewportSize().width;
+      await page.locator('.games').scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
+      const g2 = await page.locator('.games').boundingBox();
+      for (const [name, x, y] of [['right of the tiles', Math.min(vw - 30, g2.x + g2.width + 40), g2.y + 150], ['between the tiles', g2.x + g2.width / 2, g2.y + 150], ['under the tiles', g2.x + 200, g2.y + g2.height + 30]]) {
+        await page.evaluate(() => getSelection().removeAllRanges());
+        await page.mouse.dblclick(x, y); await page.waitForTimeout(100);
+        const sel = await page.evaluate(() => { const s = getSelection(); return s.isCollapsed ? '' : 'selected: "' + s.toString().slice(0, 40) + '" (' + s.rangeCount + ' range)'; });
+        check('double click on water ' + name + ' selects nothing', !sel, sel);
+      }
+      const sub = await page.locator('#games .sub').boundingBox();
+      await page.mouse.dblclick(sub.x + 12, sub.y + sub.height / 2); await page.waitForTimeout(100);
+      check('double click on words still selects the word', await page.evaluate(() => getSelection().toString().trim() === 'Tap'), await page.evaluate(() => getSelection().toString()));
+      await page.evaluate(() => getSelection().removeAllRanges());
+      await snap('6-double');
+    }
     await snap('5-water');
     check('the page is no wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => document.documentElement.scrollWidth + ' > ' + innerWidth));
     check('no script errors', !errors.length, errors.join(' | '));
