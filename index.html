@@ -13,6 +13,7 @@
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/pond.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#games">Skip to the games</a>
@@ -39,6 +40,7 @@
       <p class="lede">Frogee Studios is a one-person studio. Every game here is free and starts as soon as you
         open it. No ads, no account, nothing to install.</p>
       <a class="btn" href="#games">Pick a game</a>
+      <p class="tally" aria-live="polite" hidden></p>
     </div>
 
     <!-- The frog. Drawn here so its fly, eyelids and lily pad can move; purely decorative. -->
@@ -59,6 +61,7 @@
         <g class="floaty">
           <ellipse cx="260" cy="308" rx="190" ry="30" fill="#2fa24f" stroke="#16302b" stroke-width="6"/>
           <path d="M96 304q60 -16 150 -16" fill="none" stroke="#7fe08f" stroke-width="5" stroke-linecap="round"/>
+          <g class="frog">
           <use href="#frog-shape" fill="#16302b" stroke="#16302b" stroke-width="12" stroke-linejoin="round"/>
           <use href="#frog-shape" fill="#43c463"/>
           <path d="M202 300c0-52 116-52 116 0Z" fill="#d6f7a6"/>
@@ -73,30 +76,59 @@
             <circle cx="212" cy="140" r="27"/>
             <circle cx="308" cy="140" r="27"/>
           </g>
-          <circle cx="202" cy="132" r="12" fill="#16302b"/>
-          <circle cx="298" cy="132" r="12" fill="#16302b"/>
-          <circle cx="198" cy="127" r="4" fill="#fff"/>
-          <circle cx="294" cy="127" r="4" fill="#fff"/>
+          <!-- the pupils: assets/pond.js moves them so the frog watches the fly -->
+          <g class="pupil" data-cx="212" data-cy="140" transform="translate(-10 -8)">
+            <circle cx="212" cy="140" r="12" fill="#16302b"/>
+            <circle cx="208" cy="135" r="4" fill="#fff"/>
+          </g>
+          <g class="pupil" data-cx="308" data-cy="140" transform="translate(-10 -8)">
+            <circle cx="308" cy="140" r="12" fill="#16302b"/>
+            <circle cx="304" cy="135" r="4" fill="#fff"/>
+          </g>
           <g class="lids" fill="#43c463" stroke="#16302b" stroke-width="5">
             <circle cx="212" cy="140" r="27"/>
             <circle cx="308" cy="140" r="27"/>
           </g>
+          <!-- a crown, shown once the frog has eaten ten flies -->
+          <g class="crown">
+            <path d="M236 108L230 72L248 90L260 64L272 90L290 72L284 108Z" fill="#ffd23f" stroke="#16302b" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="260" cy="96" r="5" fill="#ff6f9c" stroke="#16302b" stroke-width="3"/>
+          </g>
           <!-- the mouth is open: the tongue comes out of it -->
-          <path d="M204 214Q260 230 316 214Q306 256 260 256T204 214Z" fill="#7a2340" stroke="#16302b" stroke-width="6" stroke-linejoin="round"/>
-          <g clip-path="url(#tongue-clip)">
-            <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
-            <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+          <path class="mouth-open" d="M204 214Q260 230 316 214Q306 256 260 256T204 214Z" fill="#7a2340" stroke="#16302b" stroke-width="6" stroke-linejoin="round"/>
+          <!-- the picture as it stands without the script: the tongue is out, reaching for the fly -->
+          <g class="tongue-still">
+            <g clip-path="url(#tongue-clip)">
+              <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
+              <path d="M306 250Q288 240 270 240C196 262 100 204 92 122" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+            </g>
+            <path d="M262 256Q306 256 316 214" fill="none" stroke="#16302b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
           </g>
-          <path d="M262 256Q306 256 316 214" fill="none" stroke="#16302b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+          <!-- with the script (assets/pond.js): the mouth rests shut, and the tongue shoots to wherever is pressed -->
+          <path class="mouth-shut" d="M204 214Q260 252 316 214" fill="none" stroke="#16302b" stroke-width="6" stroke-linecap="round"/>
+          <g class="tongue-live">
+            <path class="t-out" d="" fill="none" stroke="#16302b" stroke-width="22" stroke-linecap="round"/>
+            <path class="t-in" d="" fill="none" stroke="#ff6f9c" stroke-width="12" stroke-linecap="round"/>
+            <g class="snack">
+              <g fill="#fff" stroke="#16302b" stroke-width="3">
+                <ellipse cx="-6" cy="-12" rx="7" ry="12" transform="rotate(-30 -6 0)"/>
+                <ellipse cx="6" cy="-12" rx="7" ry="12" transform="rotate(30 6 0)"/>
+              </g>
+              <ellipse cx="0" cy="4" rx="13" ry="10" fill="#16302b"/>
+            </g>
+          </g>
+          </g>
         </g>
-        <g class="fly">
-          <g fill="#fff" stroke="#16302b" stroke-width="3">
-            <g transform="rotate(-30 84 80)"><ellipse class="wing" cx="84" cy="66" rx="8" ry="14"/></g>
-            <g transform="rotate(30 96 80)"><ellipse class="wing" cx="96" cy="66" rx="8" ry="14"/></g>
+        <g class="fly" transform="translate(90 80)">
+          <g class="fly-wobble">
+            <g fill="#fff" stroke="#16302b" stroke-width="3">
+              <g transform="rotate(-30 -6 0)"><ellipse class="wing" cx="-6" cy="-14" rx="8" ry="14"/></g>
+              <g transform="rotate(30 6 0)"><ellipse class="wing" cx="6" cy="-14" rx="8" ry="14"/></g>
+            </g>
+            <ellipse cx="0" cy="4" rx="13" ry="10" fill="#16302b"/>
+            <circle cx="-5" cy="2" r="2.5" fill="#fff"/>
+            <circle cx="5" cy="2" r="2.5" fill="#fff"/>
           </g>
-          <ellipse cx="90" cy="84" rx="13" ry="10" fill="#16302b"/>
-          <circle cx="85" cy="82" r="2.5" fill="#fff"/>
-          <circle cx="95" cy="82" r="2.5" fill="#fff"/>
         </g>
       </svg>
     </div>

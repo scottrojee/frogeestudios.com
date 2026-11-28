@@ -1,0 +1,111 @@
+// Checks that the home page's pond toys (assets/pond.js) really answer a click or a tap.
+// For each browser and screen size it: catches the fly, pokes the frog, shoots at empty sky, reloads to see the
+// count was kept, catches flies up to ten to earn the crown, pops a bubble and makes a ripple.
+// node tools/site-toys.mjs [edge] [webkit] [--shots <folder>]   (default: both browsers, if installed)
+import { chromium, webkit, devices } from 'playwright-core';
+import http from 'node:http';
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { dirname, join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = join(root, p);
+  if (!f.startsWith(root) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end('404'); }
+  r.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f));
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+const args = process.argv.slice(2), si = args.indexOf('--shots');
+const shots = si >= 0 ? args[si + 1] : null; if (shots) mkdirSync(shots, { recursive: true });
+const want = args.filter((a, i) => si < 0 || (i !== si && i !== si + 1));
+const engines = [['edge', () => chromium.launch({ channel: 'msedge', headless: true })], ['webkit', () => webkit.launch({ headless: true })]]
+  .filter(([n]) => !want.length || want.includes(n));
+const fails = []; let checks = 0;
+
+for (const [ename, launch] of engines) {
+  let browser;
+  try { browser = await launch(); } catch (e) { console.log(`${ename}: not installed, skipped (${String(e.message).split('\n')[0]})`); continue; }
+  const setups = [
+    ['desktop', { viewport: { width: 1280, height: 800 } }, false],
+    ['phone', ename === 'webkit' ? { ...devices['iPhone 13'] } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }, true],
+  ];
+  for (const [sname, opts, touch] of setups) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    const tag = `${ename} ${sname}`;
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const check = (label, ok, detail) => { checks++; if (!ok) fails.push(`${tag}: ${label}${detail ? ': ' + detail : ''}`); };
+    const press = (x, y) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+    const snap = async name => { if (shots) await page.screenshot({ path: join(shots, `${ename}-${sname}-${name}.png`) }); };
+    const centre = async sel => page.locator(sel).first().evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const count = async () => page.evaluate(() => +(document.querySelector('.tally b') || {}).textContent || 0);
+    // press the fly where it is right now; it moves, so allow a few goes
+    const catchFly = async () => {
+      const before = await count();
+      for (let go = 0; go < 4; go++) {
+        await page.waitForSelector('.pondside.live:not(.away):not(.zap)');
+        const c = await centre('.fly-wobble'); await press(c.x, c.y);
+        try { await page.waitForFunction(n => +(document.querySelector('.tally b') || {}).textContent > n, before, { timeout: 1500 }); return true; } catch { /* missed; again */ }
+      }
+      return false;
+    };
+
+    await page.goto(base + '/'); await page.waitForLoadState('load');
+    const live = await page.waitForSelector('.pondside.live', { timeout: 3000 }).then(() => true, () => false);
+    check('the toy starts', live); if (!live) { await ctx.close(); continue; }
+    await page.locator('.pondside').scrollIntoViewIfNeeded();
+    check('hint is shown before the first fly', (await page.locator('.tally').textContent()).includes('Tap the fly'));
+    await snap('1-start');
+
+    check('pressing the fly catches it', await catchFly(), `count is ${await count()}`);
+    check('count reads 1', await count() === 1, `reads ${await count()}`);
+
+    // the frog's belly: it should croak and hop, and not shoot
+    const shotsBefore = await page.evaluate(() => +document.querySelector('.pondside').dataset.shots);
+    const belly = await centre('.frog path[fill="#d6f7a6"]'); await press(belly.x, belly.y);
+    await page.waitForTimeout(120); await snap('2-hop');
+    check('pressing the frog makes it croak', await page.evaluate(() => +document.querySelector('.pondside').dataset.croaks === 1 && document.querySelector('.frog').classList.contains('hop')));
+    check('pressing the frog does not shoot the tongue', await page.evaluate(n => +document.querySelector('.pondside').dataset.shots === n, shotsBefore));
+
+    // empty sky, away from the fly: the tongue goes out and comes back with nothing
+    await page.waitForTimeout(600);
+    const box = await page.locator('.pondside svg').boundingBox(), f = await centre('.fly-wobble');
+    const far = [[.5, .06], [.04, .3], [.96, .3], [.04, .6]].map(([u, v]) => ({ x: box.x + box.width * u, y: box.y + box.height * v }))
+      .sort((a, b) => Math.hypot(b.x - f.x, b.y - f.y) - Math.hypot(a.x - f.x, a.y - f.y))[0];
+    await press(far.x, far.y);
+    await page.waitForTimeout(130); await snap('3-miss');
+    check('a press on empty sky shoots the tongue', await page.evaluate(n => +document.querySelector('.pondside').dataset.shots === n + 1, shotsBefore));
+    await page.waitForTimeout(500);
+    check('a miss does not count', await count() === 1, `reads ${await count()}`);
+    check('the tongue goes back in', await page.evaluate(() => !document.querySelector('.pondside').classList.contains('zap')));
+
+    await page.reload(); await page.waitForSelector('.pondside.live');
+    check('the count is kept after a reload', await count() === 1, `reads ${await count()}`);
+
+    let all = true; for (let i = 1; i < 10 && all; i++) all = await catchFly();
+    check('ten flies can be caught', all && await count() === 10, `reads ${await count()}`);
+    check('ten flies earn the crown', await page.evaluate(() => getComputedStyle(document.querySelector('.crown')).display !== 'none'));
+    await page.waitForTimeout(1200); await snap('4-crown');
+
+    // a bubble that belongs to the page, then open water
+    const bub = page.locator('#games .bubbles i').first(); await bub.scrollIntoViewIfNeeded();
+    const bc = await centre('#games .bubbles i'); await press(bc.x, bc.y);
+    check('pressing a bubble pops it', await page.waitForFunction(() => /pop/.test(document.querySelector('#games .bubbles i').className), null, { timeout: 1000 }).then(() => true, () => false));
+    await page.locator('#about h2').scrollIntoViewIfNeeded();
+    const h2 = await page.locator('#about h2').boundingBox();
+    await press(h2.x + h2.width / 2, h2.y - 14);
+    const rippled = await page.waitForSelector('#about .ripple', { state: 'attached', timeout: 1000 }).then(() => true, () => false);
+    check('pressing open water makes a ripple', rippled || await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches));
+    await snap('5-water');
+    check('the page is no wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => document.documentElement.scrollWidth + ' > ' + innerWidth));
+    check('no script errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+}
+server.close();
+console.log(`${checks} checks made`);
+console.log(fails.length ? 'DID NOT WORK:\n  ' + fails.join('\n  ') : 'every toy answered its press');
+if (fails.length) process.exitCode = 1;

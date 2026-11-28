@@ -125,6 +125,29 @@ section { padding: clamp(36px, 6vw, 68px) 0 clamp(52px, 7vw, 84px); }
 .pond > .wrap { position: relative; }
 .lids { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 0; }  /* eyes open unless blinking */
 
+/* ---------- the pond toys (assets/pond.js) ----------
+   Without the script the frog is a still picture with its tongue out. The script adds "live" to .pondside:
+   the mouth rests shut, a press shoots the tongue ("zap" while it is out), and ten flies earn the crown ("royal"). */
+.mouth-shut, .tongue-live, .snack, .crown { display: none; }
+.live { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.live .mouth-open, .live .tongue-still { display: none; }
+.live .mouth-shut { display: block; }
+.live.zap .mouth-open, .live.zap .tongue-live { display: block; }
+.live.zap .mouth-shut { display: none; }
+.live.fed .snack { display: block; }
+.live.fed .fly, .live.away .fly { display: none; }
+.royal .crown { display: block; }
+.frog { transform-box: fill-box; transform-origin: 50% 100%; }
+.tally { margin: 20px 0 0; min-height: 1.8rem; line-height: 1.8rem; font-weight: 800; color: var(--ink-soft); }
+.tally b { display: inline-block; line-height: 1; font-family: var(--display); font-weight: 400; font-size: 1.3em; color: var(--ink); }
+footer > .wrap { position: relative; }
+.bubbles .bub { position: absolute; bottom: -70px; border: 3px solid rgba(255, 255, 255, .75); border-radius: 50%; }
+.bubbles .bub::after { content: ""; position: absolute; left: 22%; top: 18%; width: 18%; height: 18%; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+footer .bubbles .bub { border-color: rgba(255, 243, 199, .35); }
+footer .bubbles .bub::after { background: rgba(255, 243, 199, .4); }
+.bubbles .popped { visibility: hidden; }
+.bubbles .ripple { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 4px solid rgba(255, 255, 255, .9); border-radius: 50%; opacity: 0; }
+
 /* ---------- game catalog ---------- */
 .games { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 34px 30px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
 .game {
@@ -196,7 +219,21 @@ footer a:hover { text-decoration-color: var(--sun); }
 /* ---------- motion, only for people who have not asked for less ---------- */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .fly { animation: hover-fly 2.6s ease-in-out infinite; }
+  .fly-wobble { animation: hover-fly 2.6s ease-in-out infinite; }
+  .frog.hop { animation: hop .5s cubic-bezier(.3, .7, .4, 1); }
+  .frog.gulp { animation: gulp .4s ease-out; }
+  .tally.bump b { animation: bump .35s ease-out; }
+  .bubbles .bub { animation: rise var(--t, 12s) linear forwards; }
+  .bubbles .pop { animation: pop .22s ease-out forwards; }
+  .bubbles .back { animation: back .4s ease-out; }
+  .bubbles .ripple { animation: ripple .7s ease-out forwards; }
+  @keyframes hop { 0% { transform: scale(1.06, .9); } 35% { transform: translateY(-34px) scale(.96, 1.06); } 72% { transform: translateY(0) scale(1.05, .92); } 100% { transform: none; } }
+  @keyframes gulp { 30% { transform: scale(1.05, .93); } 60% { transform: scale(.98, 1.03); } }
+  @keyframes bump { 40% { transform: scale(1.5) rotate(-6deg); } }
+  @keyframes rise { to { transform: translate(var(--drift, 0px), calc(-1 * var(--h, 600px))); } }
+  @keyframes pop { to { transform: scale(1.8); opacity: 0; } }
+  @keyframes back { from { transform: scale(0); } }
+  @keyframes ripple { from { transform: scale(.1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
   .wing { animation: flap .16s linear infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
   .lids { animation: blink 5.5s infinite; transform-box: fill-box; transform-origin: 50% 0; }
   .floaty { animation: bob 4.5s ease-in-out infinite; }
