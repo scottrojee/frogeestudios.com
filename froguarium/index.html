@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Froguarium</title>
+<meta name="description" content="Froguarium: pair frogs, come back later, and meet frogs you have never seen. 64 kinds and 7 legendary frogs to find. A small browser game from Frogee Studios.">
+<meta name="theme-color" content="#fff3c7">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Layout: one column. A strip of sky with the way home, the tank (a pond seen from above), a card that says what is
+   picked and what can be done with it, then three buttons: Feed, Shop, Guide. Shop and Guide open as sheets over the page.
+   Look: the same pond as frogeestudios.com, with the site's two typefaces served from the site. */
+@font-face{font-family:"Bagel Fat One";src:url("/assets/fonts/bagel-fat-one-latin-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/assets/fonts/nunito-latin-variable.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap}
+:root{
+  --sky:#fff3c7; --bg:#bdeae2; --surface:#fffaea; --fg:#16302b; --muted:#35524c; --line:#16302b;
+  --sun:#ffd23f; --tongue:#ff6f9c; --frog:#43c463; --water:#7fd3c8; --water-2:#63c2b8; --pad:#2fa24f; --unknown:rgba(22,48,43,.12);
+  --display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q30 -2 60 12T120 12V24H0Z'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-weight:600;font-size:16px;line-height:1.45}
+.wrap,.top{max-width:780px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.wrap{padding-top:12px;padding-bottom:max(36px,calc(env(safe-area-inset-bottom,0px) + 24px))}
+.sky{position:relative;background:var(--sky);padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:28px}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:20px;background:var(--bg);-webkit-mask:var(--wave) repeat-x 50% 100%/120px 20px;mask:var(--wave) repeat-x 50% 100%/120px 20px}
+.top{display:flex;align-items:center;gap:8px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(22px,6vw,34px);line-height:1;margin:0 auto 0 2px;white-space:nowrap}
+h2{font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1;margin:0}
+h3{font-family:var(--display);font-weight:400;font-size:19px;line-height:1.15;margin:18px 0 6px}
+p{margin:0 0 .6em}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+/* every pressable thing is a sticker: outline, flat shadow under it, and it sinks when pressed */
+.btn,.home,.round{position:relative;border:3px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn:active,.home:active,.round:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;background:var(--sun);border-radius:999px;padding:0 18px;font-family:var(--display);font-size:17px;line-height:1;white-space:nowrap}
+.btn.pink{background:var(--tongue)} .btn.plain{background:var(--surface)} .btn.green{background:#7fe08f}
+.btn[disabled]{opacity:.45;cursor:default}
+.home,.round{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);padding:0;text-decoration:none}
+.home svg{width:34px;height:34px;display:block} .round svg{width:24px;height:24px;display:block}
+.round[aria-pressed="false"] .waves{display:none}
+.count{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:17px;line-height:1;background:var(--surface);border:3px solid var(--line);border-radius:999px;padding:9px 13px 10px 9px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.coin{width:20px;height:20px;flex:none}
+
+/* ---------- the tank ---------- */
+.tank{position:relative;height:clamp(330px,54vh,540px);border:3px solid var(--line);border-radius:26px;box-shadow:0 6px 0 var(--line);overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,var(--water) 0%,var(--water-2) 100%);-webkit-user-select:none;user-select:none}
+.tank .pad{position:absolute;width:150px;height:74px;border-radius:50%;background:var(--pad);border:3px solid var(--line);opacity:.5}
+.tank .pad::after{content:"";position:absolute;left:18%;top:22%;width:40%;height:14%;border-radius:50%;background:#7fe08f}
+.fr{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;display:grid;place-items:center;min-width:46px;min-height:46px;transition:left 1.1s ease,top 1.1s ease}
+.fr svg{position:relative;display:block;pointer-events:none;overflow:visible}
+.fr.egg svg{width:42px} .fr.tad svg{width:56px} .fr.let svg{width:58px} .fr.adult svg{width:84px}
+.fr.tad{transition:left 3.2s ease-in-out,top 3.2s ease-in-out}
+.fr.flip svg{transform:scaleX(-1)}
+.fr::before{content:"";position:absolute;left:50%;bottom:-4px;width:86%;height:30%;transform:translateX(-50%);border-radius:50%;border:4px solid var(--sun);background:rgba(255,210,63,.45);opacity:0}
+.fr.sel::before{opacity:1}
+.fr .zz{position:absolute;right:-4px;top:-8px;font-family:var(--display);font-size:15px;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:1px 7px 2px;line-height:1.1}
+.hungry{position:absolute;left:10px;right:10px;top:10px;z-index:500;margin:0;padding:8px 14px;text-align:center;background:var(--surface);border:3px solid var(--line);border-radius:16px;font-weight:800}
+.food{position:absolute;top:-10px;width:8px;height:8px;border-radius:50%;background:var(--line);z-index:600;pointer-events:none}
+
+/* ---------- the card and the buttons ---------- */
+.card{margin-top:14px;background:var(--surface);border:3px solid var(--line);border-radius:22px;box-shadow:0 5px 0 var(--line);padding:14px 16px 16px;min-height:118px}
+.card .who{display:flex;align-items:center;gap:12px}
+.card .who>div{min-width:0}
+.card .who svg{width:54px;flex:none}
+.card .name{font-family:var(--display);font-size:21px;line-height:1.1}
+.card .note{color:var(--muted);font-weight:700;margin:0}
+.card .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.grow{height:10px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden;margin-top:8px;max-width:260px}
+.grow i{display:block;height:100%;background:var(--frog)}
+.fedline{margin:12px 2px 0;color:var(--muted);font-weight:800;min-height:1.45em}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.bar .btn{padding:0 8px}
+.how{margin-top:18px;color:var(--muted);font-weight:700;font-size:15px}
+
+/* ---------- sheets (Shop, Guide) ---------- */
+.veil{position:fixed;inset:0;z-index:1000;background:rgba(17,69,64,.55);display:grid;place-items:end center;padding:0}
+.sheet{width:min(100%,640px);max-height:92vh;overflow:auto;background:var(--surface);border:3px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;padding:14px max(8px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px 8px}
+.sheet .in{padding:0 6px}
+@media (min-width:700px){.veil{place-items:center;padding:20px}.sheet{border-bottom:3px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);padding:18px 16px 22px}}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:2px dashed rgba(22,48,43,.2)}
+.item:first-of-type{border-top:0}
+.item .txt{flex:1;min-width:0} .item .txt b{font-family:var(--display);font-weight:400;font-size:18px;display:block;line-height:1.15}
+.item .txt span{color:var(--muted);font-weight:700;font-size:14.5px}
+.item svg.pic{width:44px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.cell{aspect-ratio:1;min-height:44px;display:grid;place-items:center;background:var(--unknown);border:2px solid transparent;border-radius:10px;padding:0;font-family:var(--display);font-size:16px;color:rgba(22,48,43,.4)}
+.cell.got{background:#fff;border-color:var(--line)}
+.cell.pick{background:var(--sun)}
+.cell svg{width:82%}
+.legs{grid-template-columns:repeat(7,1fr)}
+.detail{margin:10px 2px 0;min-height:4.4em;font-weight:700}
+.detail b{font-family:var(--display);font-weight:400;font-size:19px}
+.hints,.crosses{margin:0;padding:0 0 0 1.1em;font-weight:700;font-size:15px}
+.hints li,.crosses li{margin-bottom:4px}
+.crosses{max-height:220px;overflow:auto}
+
+/* ---------- messages ---------- */
+.toasts{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top,0px));z-index:1500;display:grid;justify-items:center;gap:8px;pointer-events:none;padding:0 12px}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:10px;max-width:520px;background:var(--fg);color:var(--surface);border:3px solid var(--sun);border-radius:18px;padding:10px 16px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.toast svg{width:46px;flex:none}
+.toast b{font-family:var(--display);font-weight:400;font-size:18px;color:var(--sun)}
+
+@media (max-width:520px){ .fr.adult svg{width:72px} .fr.let svg{width:52px} .btn{font-size:16px;padding:0 14px} .count{font-size:16px} }
+@media (prefers-reduced-motion:no-preference){
+  .fr.hop svg{animation:hop .55s ease-out}
+  .fr.egg svg{animation:wobble 3s ease-in-out infinite}
+  .fr.new svg{animation:newfrog .9s ease-out}
+  .food{animation:fall 1.3s ease-in forwards}
+  .toast{animation:drop .3s ease-out}
+  .btn.nudge{animation:nudge 1.2s ease-in-out infinite}
+  @keyframes hop{0%{translate:0 0}40%{translate:0 -16px}100%{translate:0 0}}
+  @keyframes wobble{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+  @keyframes newfrog{0%{scale:.3}60%{scale:1.25}100%{scale:1}}
+  @keyframes fall{to{transform:translateY(var(--fall,300px));opacity:0}}
+  @keyframes drop{from{transform:translateY(-30px);opacity:0}}
+  @keyframes nudge{0%,100%{transform:none}50%{transform:translateY(-4px)}}
+}
+</style>
+</head>
+<body>
+<!-- shapes every frog is drawn from: the outline, and the same outline as a clip for skin patterns -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="fshape"><ellipse cx="20" cy="72" rx="15" ry="11"/><ellipse cx="80" cy="72" rx="15" ry="11"/><circle cx="34" cy="28" r="15"/><circle cx="66" cy="28" r="15"/><path d="M17 80C10 50 28 30 50 30s40 20 33 50Z"/></g>
+    <clipPath id="fclip"><ellipse cx="20" cy="72" rx="15" ry="11"/><ellipse cx="80" cy="72" rx="15" ry="11"/><circle cx="34" cy="28" r="15"/><circle cx="66" cy="28" r="15"/><path d="M17 80C10 50 28 30 50 30s40 20 33 50Z"/></clipPath>
+  </defs>
+</svg>
+
+<header class="sky">
+  <div class="top">
+    <a class="home" href="/" aria-label="Frogee Studios: all the games" title="All the games"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></a>
+    <h1>Froguarium</h1>
+    <span class="count" aria-label="Pond coins"><svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#ffd23f" stroke="#16302b" stroke-width="2.5"/><circle cx="10" cy="10" r="3" fill="#16302b"/></svg><span id="coins">0</span></span>
+    <button class="round" id="sound" aria-pressed="true" aria-label="Sound" title="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="tank" id="tank" aria-label="The tank">
+    <i class="pad" style="left:-30px;top:12%"></i><i class="pad" style="right:-40px;top:48%"></i><i class="pad" style="left:22%;bottom:-30px"></i>
+    <p class="hungry" id="hungry" hidden>The frogs are hungry. Nothing grows until you feed them.</p>
+  </section>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="fedline" id="fedline"></p>
+  <div class="bar">
+    <button class="btn green" id="feed">Feed</button>
+    <button class="btn" id="openShop">Shop</button>
+    <button class="btn pink" id="openGuide">Guide</button>
+  </div>
+  <p class="how">Pick two grown frogs and pair them to get an egg. Eggs grow while you are away, as long as the frogs have been fed. Sell frogs you do not need for pond coins. Find all 64 kinds, and the 7 legendary frogs.</p>
+</main>
+
+<div class="veil" id="veil" hidden>
+  <div class="sheet" id="shop" role="dialog" aria-modal="true" aria-labelledby="shopT" hidden>
+    <div class="sheet-head"><h2 id="shopT">Shop</h2><button class="btn plain" data-close>Close</button></div>
+    <div class="in" id="shopIn"></div>
+  </div>
+  <div class="sheet" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideT" hidden>
+    <div class="sheet-head"><h2 id="guideT">Guide</h2><button class="btn plain" data-close>Close</button></div>
+    <div class="in" id="guideIn"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+// Froguarium. Everything runs in this page; the save is one entry in this browser's local storage and goes nowhere.
+// Time is real: growth is worked out from the clock, so frogs grow while the page is closed (while they have food).
+(() => {
+'use strict';
+const KEY = 'froguarium.v1', MIN = 60000, INK = '#16302b';
+
+// ---------- the frogs: 8 colours x 8 patterns = 64 kinds, plus 7 legendary frogs ----------
+// "t" is how rare: the three starting colours and patterns are 0; ones made by mixing two of those are 1; mixes of mixes are 2.
+const COL = [
+  { n: 'Green', c: '#43c463', d: '#2a9a4a', t: 0 }, { n: 'Yellow', c: '#ffd23f', d: '#e2a200', t: 0 }, { n: 'Blue', c: '#62adff', d: '#2f7fd6', t: 0 },
+  { n: 'Lime', c: '#b9e84f', d: '#84b51c', t: 1 }, { n: 'Teal', c: '#35cbbc', d: '#16958a', t: 1 }, { n: 'Pink', c: '#ff94b8', d: '#e2588b', t: 1 },
+  { n: 'Red', c: '#f25c50', d: '#bd3027', t: 2 }, { n: 'Purple', c: '#ab82f2', d: '#7a4fd0', t: 2 },
+];
+const PAT = [
+  { n: 'Plain', t: 0 }, { n: 'Spotted', t: 0 }, { n: 'Striped', t: 0 },
+  { n: 'Freckled', t: 1 }, { n: 'Banded', t: 1 }, { n: 'Checked', t: 1 },
+  { n: 'Starry', t: 2 }, { n: 'Swirly', t: 2 },
+];
+// which two make a third (the same table shape for colours and for patterns): 0+1 -> 3, 0+2 -> 4, 1+2 -> 5, 3+5 -> 6, 4+5 -> 7
+const MIX = { '0,1': 3, '0,2': 4, '1,2': 5, '3,5': 6, '4,5': 7 };
+const K = (c, p) => c * 8 + p;
+const star = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
+const SPARK = `<path d="${star(90, 14, 7)}" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+// a legendary frog can be born when its two parent kinds (a and b) are paired
+const LEG = [
+  { n: 'Moon Frog', a: K(2, 3), b: K(4, 1), c: '#dfe6ff', d: '#a9b5ee', mark: `<path d="M44 44a12 12 0 1 0 12 14a9 9 0 1 1 -12 -14Z" fill="#fff6c9"/><circle cx="72" cy="46" r="2.5" fill="#fff6c9"/><circle cx="26" cy="52" r="2" fill="#fff6c9"/>` },
+  { n: 'Honey Frog', a: K(1, 4), b: K(3, 2), c: '#ffb62e', d: '#d98200', mark: [[38, 44], [50, 51], [62, 44], [26, 51], [74, 51], [50, 37]].map(([x, y]) => `<path d="M${x} ${y - 7}l6 3.5v7l-6 3.5l-6-3.5v-7Z" fill="none" stroke="#d98200" stroke-width="2.4"/>`).join('') },
+  { n: 'Rose Frog', a: K(5, 5), b: K(0, 3), c: '#ffc6d6', d: '#ff6f9c', mark: [[30, 50], [70, 50], [50, 42]].map(([x, y]) => `<g fill="#ff6f9c"><circle cx="${x - 4}" cy="${y}" r="4"/><circle cx="${x + 4}" cy="${y}" r="4"/><circle cx="${x}" cy="${y - 4}" r="4"/><circle cx="${x}" cy="${y + 4}" r="4"/></g><circle cx="${x}" cy="${y}" r="2.4" fill="#ffd23f"/>`).join('') },
+  { n: 'Ember Frog', a: K(6, 6), b: K(5, 4), c: '#ff7d33', d: '#c62f12', mark: [[28, 62], [50, 50], [72, 62]].map(([x, y]) => `<path d="M${x} ${y}c-8-6-3-12 0-18c3 6 8 12 0 18Z" fill="#ffd23f" stroke="#c62f12" stroke-width="2"/>`).join('') },
+  { n: 'Glass Frog', a: K(4, 7), b: K(2, 6), c: '#d3f7f3', d: '#7fd9d0', mark: `<path d="M24 66L44 36M34 70L48 49M62 44l12-14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="70" cy="62" r="5" fill="none" stroke="#7fd9d0" stroke-width="2.5"/>` },
+  { n: 'Shadow Frog', a: K(7, 7), b: K(6, 5), c: '#6a5a96', d: '#3a2d63', mark: [[24, 50], [40, 42], [60, 40], [76, 52], [50, 50], [30, 66], [72, 68]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.6 : 2.4}" fill="#fff"/>`).join('') },
+  { n: 'Golden Frog', a: K(7, 6), b: K(6, 7), c: '#ffd23f', d: '#f0a800', mark: `<path d="M22 60l16-22M70 66l10-14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`, top: `<path d="M38 15L35 0L44 7L50 -4L56 7L65 0L62 15Z" fill="#fff3c7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="9" r="2.5" fill="#ff6f9c"/>` },
+];
+const TIER_GROW = [10, 15, 30, 90, 180].map(m => m * MIN), LEG_GROW = 360 * MIN;   // egg to grown, with plain food
+const TIER_SELL = [6, 14, 32, 75, 170], LEG_SELL = 600;
+const TIER_BONUS = [5, 15, 40, 100, 250], LEG_BONUS = 1000;                        // coins for meeting a kind for the first time
+const TANKS = [6, 8, 10, 12, 16], TANK_COST = [50, 140, 380, 900];
+const JARS = [30, 120, 480, 1440], JAR_COST = [40, 180, 600];                      // minutes one feed lasts
+const FOODS = [1, 1.3, 1.6, 2], FOOD_COST = [80, 300, 900];                        // how fast frogs grow
+const STARTERS = [K(0, 0), K(1, 1), K(2, 2)], STARTER_COST = 12;
+const REST = 2 * MIN, HATCH = .25, REVEAL = .55, MIX_CHANCE = .45, LEG_CHANCE = .4, LEG_PASS = .25;
+
+const kindOf = f => f.L != null ? 64 + f.L : K(f.c, f.p);
+const tierOf = k => k >= 64 ? 5 : COL[k >> 3].t + PAT[k & 7].t;
+const nameOf = k => k >= 64 ? LEG[k - 64].n : PAT[k & 7].n + ' ' + COL[k >> 3].n;
+const growOf = k => k >= 64 ? LEG_GROW : TIER_GROW[tierOf(k)];
+const sellOf = k => k >= 64 ? LEG_SELL : TIER_SELL[tierOf(k)];
+const bonusOf = k => k >= 64 ? LEG_BONUS : TIER_BONUS[tierOf(k)];
+const genesOf = k => k >= 64 ? { c: LEG[k - 64].a >> 3, p: LEG[k - 64].b & 7, L: k - 64 } : { c: k >> 3, p: k & 7, L: null };
+
+// The breeding rule. For colour, and separately for pattern: if the parents match, the baby matches. If they differ and
+// the two are known to mix, the baby is sometimes the mix. Otherwise the baby takes after one parent or the other.
+const gene = (x, y, r) => { if (x === y) return x; const m = MIX[x < y ? x + ',' + y : y + ',' + x]; if (m !== undefined && r() < MIX_CHANCE) return m; return r() < .5 ? x : y; };
+function cross(A, B, r = Math.random) {
+  const baby = { c: gene(A.c, B.c, r), p: gene(A.p, B.p, r), L: null };
+  if (A.L != null && A.L === B.L) baby.L = A.L;
+  else if (A.L != null || B.L != null) { for (const P of [A, B]) if (P.L != null && baby.L == null && r() < LEG_PASS) baby.L = P.L; }
+  else {
+    const ka = K(A.c, A.p), kb = K(B.c, B.p), i = LEG.findIndex(l => (l.a === ka && l.b === kb) || (l.a === kb && l.b === ka));
+    if (i >= 0 && r() < LEG_CHANCE) baby.L = i;
+  }
+  return baby;
+}
+
+// ---------- drawing ----------
+const PATTERN = [
+  () => '',
+  d => [[30, 48, 5], [50, 40, 6], [70, 50, 5], [22, 70, 4], [78, 72, 4.5], [30, 20, 3.2], [70, 19, 3.2], [40, 62, 3.5], [62, 64, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`).join(''),
+  d => [14, 26, 38, 50, 62, 74, 86].map(x => `<path d="M${x} 8V92" stroke="${d}" stroke-width="5"/>`).join(''),
+  d => [[26, 46], [34, 54], [44, 44], [52, 36], [58, 48], [66, 40], [74, 50], [70, 60], [30, 62], [20, 68], [80, 70], [28, 18], [38, 22], [64, 20], [72, 24], [46, 56], [56, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="${d}"/>`).join(''),
+  d => [22, 42, 62, 80].map(y => `<path d="M0 ${y}H100" stroke="${d}" stroke-width="7"/>`).join(''),
+  d => { let s = ''; for (let y = 8, j = 0; y < 92; y += 10, j++) for (let x = (j % 2) * 10; x < 100; x += 20) s += `<rect x="${x}" y="${y}" width="10" height="10" fill="${d}"/>`; return s; },
+  () => [[28, 48, 6], [50, 40, 7], [72, 48, 6], [22, 70, 5], [78, 70, 5], [34, 18, 4], [66, 18, 4]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#fffaea"/>`).join(''),
+  d => [[30, 48], [52, 40], [72, 52], [22, 70], [80, 72]].map(([x, y]) => `<path d="M${x - 6} ${y}a6 6 0 1 1 6 6a3.6 3.6 0 1 1 3.6 -3.6" fill="none" stroke="${d}" stroke-width="2.6" stroke-linecap="round"/>`).join(''),
+];
+const FACE = `<g fill="#fff" stroke="${INK}" stroke-width="3"><circle cx="34" cy="28" r="9.5"/><circle cx="66" cy="28" r="9.5"/></g><circle cx="35" cy="29" r="4.6" fill="${INK}"/><circle cx="67" cy="29" r="4.6" fill="${INK}"/><circle cx="33.5" cy="27" r="1.5" fill="#fff"/><circle cx="65.5" cy="27" r="1.5" fill="#fff"/><circle cx="24" cy="58" r="4.5" fill="#ff9dba"/><circle cx="76" cy="58" r="4.5" fill="#ff9dba"/><path d="M38 58q12 9 24 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+function frogSVG(g, extra = '') {
+  const lg = g.L != null ? LEG[g.L] : null, col = lg || COL[g.c];
+  return `<svg viewBox="-2 -6 104 98" class="${extra}" aria-hidden="true">${extra === 'tail' ? `<path d="M82 78q16 2 15-13" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M82 78q16 2 15-13" fill="none" stroke="${col.c}" stroke-width="4.5" stroke-linecap="round"/>` : ''}<use href="#fshape" fill="${INK}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><use href="#fshape" fill="${col.c}"/><g clip-path="url(#fclip)">${lg ? lg.mark : PATTERN[g.p](col.d)}</g><path d="M31 80c0-19 38-19 38 0Z" fill="#fffaea" opacity=".8"/>${FACE}${lg ? (lg.top || '') + SPARK : ''}</svg>`;
+}
+const EGG = `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="24" fill="rgba(255,255,255,.6)" stroke="${INK}" stroke-width="4"/><circle cx="32" cy="33" r="10" fill="${INK}"/><circle cx="20" cy="19" r="4.5" fill="#fff"/></svg>`;
+const TAD = `<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M52 30q20 -22 40 -6q-14 2 -14 6q0 4 14 6q-20 16 -40 -6Z" fill="#6f918a" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><ellipse cx="34" cy="30" rx="26" ry="20" fill="#6f918a" stroke="${INK}" stroke-width="5"/><circle cx="22" cy="24" r="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="21" cy="24" r="2.6" fill="${INK}"/><circle cx="38" cy="22" r="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="37" cy="22" r="2.6" fill="${INK}"/></svg>`;
+const UNKNOWN = `<svg viewBox="-2 -6 104 98" aria-hidden="true"><use href="#fshape" fill="rgba(22,48,43,.22)"/></svg>`;
+
+// ---------- the save ----------
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+let S;
+function fresh(now) {
+  const s = { v: 1, coins: 20, tank: 0, jar: 0, food: 0, fedUntil: now + JARS[0] * MIN, last: now, nextId: 1, frogs: [], found: {}, crosses: {}, sound: true, done: 0 };
+  for (const k of STARTERS) { addFrog(s, genesOf(k), 1, null, now); s.found[k] = { from: null }; }
+  return s;
+}
+function addFrog(s, g, grown, from, now) {
+  const k = g.L != null ? 64 + g.L : K(g.c, g.p), need = growOf(k);
+  const f = { id: s.nextId++, c: g.c, p: g.p, L: g.L, g: grown ? need : 0, need, rest: 0, seen: !!grown, from, x: 50, y: 50 };
+  const spot = roomy(s, f, Array.from({ length: 10 }, () => ({ x: rand(12, 88), y: rand(26, 86) }))); f.x = spot.x; f.y = spot.y;
+  s.frogs.push(f); return f;
+}
+function load() {
+  const now = Date.now();
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && Array.isArray(s.frogs)) return s; } catch (e) { /* no save, or it cannot be read */ }
+  return fresh(now);
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage is off: this visit only */ } };
+// of a few candidate spots, the one furthest from every other frog, so they do not sit on top of each other
+function roomy(s, me, spots) {
+  let best = spots[0], bestD = -1;
+  for (const q of spots) { let d = 1e9; for (const o of s.frogs) if (o !== me) d = Math.min(d, Math.hypot(o.x - q.x, (o.y - q.y) * .7)); if (d > bestD) { bestD = d; best = q; } }
+  return best;
+}
+const stageOf = f => { const r = f.g / f.need; return r >= 1 ? 'adult' : r >= REVEAL ? 'let' : r >= HATCH ? 'tad' : 'egg'; };
+
+// Move the world on to "now". Frogs grow only for the part of that time they had food. Returns what happened.
+function advance(now) {
+  const ev = { met: [], grew: 0, coins: 0 };
+  if (now < S.last) S.last = now;                                   // the clock went backwards: no growth, no harm
+  const fed = Math.max(0, Math.min(now, S.fedUntil) - S.last) * FOODS[S.food];
+  S.last = now;
+  for (const f of S.frogs) {
+    if (f.g >= f.need) continue;
+    f.g = Math.min(f.need, f.g + fed);
+    if (!f.seen && f.g / f.need >= REVEAL) {
+      f.seen = true;
+      const k = kindOf(f);
+      if (f.from) { const key = f.from.slice().sort((a, b) => a - b).join(','), list = S.crosses[key] || (S.crosses[key] = []); if (!list.includes(k)) list.push(k); }
+      if (!S.found[k]) { S.found[k] = { from: f.from }; const b = bonusOf(k); S.coins += b; ev.coins += b; ev.met.push(f); }
+    }
+    if (f.g >= f.need) ev.grew++;
+  }
+  return ev;
+}
+
+// ---------- sound: short and quiet, and there is a button to turn it off ----------
+let ac = null;
+const tone = (f0, f1, dur, gain, type, delay) => {
+  if (!S.sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+  const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.03);
+};
+const sfx = {
+  pick() { tone(520, 640, 0.06, 0.03); }, feed() { tone(700, 500, 0.08, 0.03); tone(800, 560, 0.08, 0.03, 'sine', 0.09); },
+  pair() { tone(392, 392, 0.12, 0.04); tone(523, 523, 0.16, 0.04, 'sine', 0.12); }, coin() { tone(880, 880, 0.07, 0.035); tone(1320, 1320, 0.14, 0.035, 'sine', 0.07); },
+  met() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 0.04, 'sine', i * 0.1)); }, no() { tone(220, 180, 0.12, 0.03, 'triangle'); },
+};
+
+// ---------- the tank on screen ----------
+const tank = $('tank'), els = new Map(), moveAt = new Map();
+let sel = [];
+const fmt = ms => { const m = Math.ceil(ms / MIN); return m <= 1 ? 'about a minute' : m < 60 ? `about ${m} minutes` : `about ${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim(); };
+const fedNow = () => Date.now() < S.fedUntil;
+function label(f) {
+  const st = stageOf(f);
+  return st === 'egg' ? 'An egg' : st === 'tad' ? 'A tadpole' : nameOf(kindOf(f)) + (st === 'let' ? ', a froglet' : '');
+}
+function sync() {
+  const now = Date.now(), live = new Set();
+  for (const f of S.frogs) {
+    live.add(f.id);
+    let el = els.get(f.id);
+    if (!el) {
+      el = document.createElement('button'); el.className = 'fr'; el.dataset.id = f.id;
+      el.addEventListener('click', () => pick(f.id));
+      tank.append(el); els.set(f.id, el); moveAt.set(f.id, now + rand(1500, 6000));
+    }
+    const st = stageOf(f), resting = st === 'adult' && f.rest > now, key = st + (resting ? 'z' : '');
+    if (el.dataset.key !== key) {
+      const was = el.dataset.key; el.dataset.key = key;
+      el.innerHTML = (st === 'egg' ? EGG : st === 'tad' ? TAD : frogSVG(f, st === 'let' ? 'tail' : '')) + (resting ? '<span class="zz">zz</span>' : '');
+      el.classList.remove('egg', 'tad', 'let', 'adult'); el.classList.add(st);
+      if (was && was[0] !== key[0]) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+    }
+    el.setAttribute('aria-label', label(f));
+    el.classList.toggle('sel', sel.includes(f.id));
+    // wander
+    if (st !== 'egg' && now >= moveAt.get(f.id)) {
+      const far = st === 'tad' ? 24 : 15;
+      const { x: nx, y: ny } = roomy(S, f, Array.from({ length: 5 }, () => ({ x: Math.max(8, Math.min(92, f.x + rand(-far, far))), y: Math.max(22, Math.min(90, f.y + rand(-far * .7, far * .7))) })));
+      el.classList.toggle('flip', nx > f.x); f.x = nx; f.y = ny;
+      if (st !== 'tad') { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
+      moveAt.set(f.id, now + (st === 'tad' ? rand(3200, 6000) : rand(3500, 9000)));
+    }
+    el.style.left = f.x + '%'; el.style.top = f.y + '%'; el.style.zIndex = Math.round(f.y);
+  }
+  for (const [id, el] of els) if (!live.has(id)) { el.remove(); els.delete(id); moveAt.delete(id); }
+  sel = sel.filter(id => live.has(id));
+}
+
+function hud() {
+  $('coins').textContent = S.coins;
+  const n = Object.keys(S.found).length;
+  $('openGuide').textContent = `Guide ${n}/71`;
+  const growing = S.frogs.some(f => f.g < f.need), fed = fedNow();
+  $('hungry').hidden = fed || !growing;
+  $('feed').classList.toggle('nudge', !fed && growing);
+  $('fedline').textContent = fed ? `The frogs have food for ${fmt(S.fedUntil - Date.now())}.` : growing ? 'The food has run out.' : 'The food has run out. Nothing is growing, so nothing is waiting on it.';
+  $('sound').setAttribute('aria-pressed', String(S.sound));
+}
+
+// ---------- the card: what is picked, and what can be done with it ----------
+const byId = id => S.frogs.find(f => f.id === id);
+function card() {
+  const now = Date.now(), box = $('card'), picked = sel.map(byId).filter(Boolean);
+  let h = '';
+  if (!picked.length) h = `<p class="name">Tap a frog to pick it.</p><p class="note">Pick two grown frogs to pair them. ${TANKS[S.tank] > S.frogs.length ? `There is room for ${TANKS[S.tank] - S.frogs.length} more in the tank.` : 'The tank is full.'}</p>`;
+  else if (picked.length === 1) {
+    const f = picked[0], st = stageOf(f), k = kindOf(f), left = (f.need - f.g) / FOODS[S.food];
+    const pic = st === 'egg' ? EGG : st === 'tad' ? TAD : frogSVG(f);
+    const what = st === 'egg' ? 'An egg' : st === 'tad' ? 'A tadpole' : nameOf(k);
+    let note = st === 'adult' ? (f.rest > now ? `Grown. Resting for ${fmt(f.rest - now)} after pairing.` : 'Grown. Pick another grown frog to pair them.')
+      : (st === 'let' ? 'A froglet. ' : 'Nobody knows what it will be yet. ') + (fedNow() ? `Grown in ${fmt(left)}.` : 'Hungry: it is not growing.');
+    h = `<div class="who">${pic}<div><p class="name">${what}</p><p class="note">${note}</p></div></div>`;
+    if (st !== 'adult') h += `<div class="grow"><i style="width:${(f.g / f.need * 100).toFixed(1)}%"></i></div>`;
+    const price = st === 'adult' ? sellOf(k) : st === 'let' ? Math.floor(sellOf(k) / 2) : 0;
+    h += `<div class="acts"><button class="btn" data-act="sell">${price ? `Sell for ${price}` : 'Let it go'}</button><button class="btn plain" data-act="clear">Put back</button></div>`;
+  } else {
+    const [a, b] = picked, why = pairBlock(a, b, now);
+    h = `<div class="who">${frogOrStage(a)}${frogOrStage(b)}<div><p class="name">${label(a)} and ${label(b).replace(/^A/, 'a')}</p><p class="note">${why || 'They will lay one egg. What hatches is a surprise.'}</p></div></div>`;
+    h += `<div class="acts"><button class="btn pink" data-act="pair"${why ? ' disabled' : ''}>Pair them</button><button class="btn plain" data-act="clear">Put back</button></div>`;
+  }
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
+const frogOrStage = f => { const st = stageOf(f); return st === 'egg' ? EGG : st === 'tad' ? TAD : frogSVG(f); };
+function pairBlock(a, b, now) {
+  for (const f of [a, b]) if (stageOf(f) !== 'adult') return 'Both have to be grown before they can pair.';
+  for (const f of [a, b]) if (f.rest > now) return `${nameOf(kindOf(f))} is resting for ${fmt(f.rest - now)}.`;
+  if (S.frogs.length >= TANKS[S.tank]) return 'The tank is full. Sell a frog, or buy a bigger tank in the shop.';
+  return '';
+}
+function pick(id) {
+  sfx.pick();
+  if (sel.includes(id)) sel = sel.filter(x => x !== id); else { sel.push(id); if (sel.length > 2) sel.shift(); }
+  sync(); card();
+}
+$('card').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]'); if (!act || act.disabled) return;
+  const now = Date.now(), picked = sel.map(byId).filter(Boolean);
+  if (act.dataset.act === 'clear') sel = [];
+  if (act.dataset.act === 'sell' && picked.length === 1) {
+    const f = picked[0], st = stageOf(f), k = kindOf(f), price = st === 'adult' ? sellOf(k) : st === 'let' ? Math.floor(sellOf(k) / 2) : 0;
+    S.frogs = S.frogs.filter(x => x !== f); S.coins += price; sel = [];
+    if (price) { sfx.coin(); toast(`Sold for <b>${price}</b> pond coins.`); } else sfx.pick();
+  }
+  if (act.dataset.act === 'pair' && picked.length === 2 && !pairBlock(picked[0], picked[1], now)) {
+    const [a, b] = picked, egg = addFrog(S, cross(a, b), 0, [kindOf(a), kindOf(b)], now);
+    egg.x = (a.x + b.x) / 2; egg.y = Math.min(90, (a.y + b.y) / 2 + 6);
+    a.rest = b.rest = now + REST; sel = [egg.id]; sfx.pair();
+    const key = egg.from.slice().sort((x, y) => x - y).join(','); S.crosses[key] = S.crosses[key] || [];
+    if (!fedNow()) toast('An egg. It will not grow until the frogs are fed.');
+  }
+  save(); sync(); card(); hud();
+});
+
+// ---------- feed ----------
+$('feed').addEventListener('click', () => {
+  S.fedUntil = Date.now() + JARS[S.jar] * MIN; sfx.feed(); save(); hud(); card();
+  for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'food'; d.style.left = rand(8, 92) + '%'; d.style.setProperty('--fall', rand(120, tank.clientHeight - 30) + 'px'); d.style.animationDelay = rand(0, .4) + 's'; tank.append(d); setTimeout(() => d.remove(), 1900); }
+});
+
+// ---------- messages ----------
+function toast(html, pic, ms = 3800) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = (pic || '') + `<span>${html}</span>`;
+  $('toasts').append(t); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  setTimeout(() => t.remove(), ms);
+}
+function announce(ev, away) {
+  if (away && (ev.grew || ev.met.length)) {
+    const bits = [];
+    if (ev.grew) bits.push(ev.grew === 1 ? 'One frog grew up.' : `${ev.grew} frogs grew up.`);
+    if (ev.met.length) bits.push(`New: ${ev.met.map(f => nameOf(kindOf(f))).join(', ')}. <b>+${ev.coins}</b> coins.`);
+    toast(`<b>While you were away</b><br>${bits.join(' ')}`, ev.met[0] ? frogSVG(ev.met[0]) : '', 9000);
+    if (ev.met.length) sfx.met();
+  } else for (const f of ev.met) { toast(`<b>New kind!</b><br>${nameOf(kindOf(f))}. +${bonusOf(kindOf(f))} coins.`, frogSVG(f), 6000); sfx.met(); }
+  const legs = LEG.filter((l, i) => S.found[64 + i]).length, all = Object.keys(S.found).length;
+  if (legs === 7 && S.done < 1) { S.done = 1; toast('<b>All seven legendary frogs!</b><br>You have found every one.', frogSVG({ L: 6 }), 12000); }
+  if (all === 71 && S.done < 2) { S.done = 2; toast('<b>The guide is full.</b><br>Every frog there is, you have met.', '', 12000); }
+}
+
+// ---------- shop ----------
+function shop() {
+  const row = (pic, name, text, cost, act, off) => `<div class="item">${pic || ''}<div class="txt"><b>${name}</b><span>${text}</span></div>${cost == null ? '<span class="count">Best</span>' : `<button class="btn" data-buy="${act}"${S.coins < cost || off ? ' disabled' : ''}>${cost}</button>`}</div>`;
+  const full = S.frogs.length >= TANKS[S.tank];
+  let h = `<p>You have <b>${S.coins}</b> pond coins. Coins come from selling frogs and from meeting new kinds.</p>`;
+  h += row('', 'Bigger tank', S.tank < 4 ? `Room for ${TANKS[S.tank + 1]} frogs (now ${TANKS[S.tank]}).` : `Room for ${TANKS[4]} frogs.`, TANK_COST[S.tank], 'tank');
+  h += row('', 'Bigger fly jar', S.jar < 3 ? `One feed lasts ${fmt(JARS[S.jar + 1] * MIN).replace('about ', '')} (now ${fmt(JARS[S.jar] * MIN).replace('about ', '')}).` : 'One feed lasts a whole day.', JAR_COST[S.jar], 'jar');
+  h += row('', 'Richer flies', S.food < 3 ? `Frogs grow ${FOODS[S.food + 1]} times as fast (now ${FOODS[S.food]}).` : 'Frogs grow twice as fast.', FOOD_COST[S.food], 'food');
+  h += `<h3>Frogs</h3>`;
+  const broke = S.coins < STARTER_COST && S.frogs.length < 2;
+  for (const k of STARTERS) h += row(frogSVG(genesOf(k)).replace('<svg ', '<svg class="pic" '), nameOf(k), full ? 'The tank is full.' : broke ? 'Free, because you have fewer than two frogs.' : 'A grown frog.', broke ? 0 : STARTER_COST, 'frog' + k, full);
+  h += `<h3>Start over</h3><div class="item"><div class="txt"><span>Erase this save and begin again with three frogs.</span></div><button class="btn plain" data-buy="reset">${shop.sure ? 'Press again to erase' : 'Start over'}</button></div>`;
+  $('shopIn').innerHTML = h.replace(/>0<\/button>/g, '>Free</button>');
+}
+$('shopIn').addEventListener('click', e => {
+  const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
+  const what = b.dataset.buy, pay = c => { if (S.coins < c) return false; S.coins -= c; sfx.coin(); return true; };
+  if (what === 'reset') { if (!shop.sure) { shop.sure = true; setTimeout(() => { shop.sure = false; if (!$('shop').hidden) shop(); }, 4000); } else { shop.sure = false; S = fresh(Date.now()); sel = []; close(); } }
+  else if (what === 'tank' && S.tank < 4) { if (pay(TANK_COST[S.tank])) S.tank++; }
+  else if (what === 'jar' && S.jar < 3) { if (pay(JAR_COST[S.jar])) S.jar++; }
+  else if (what === 'food' && S.food < 3) { if (pay(FOOD_COST[S.food])) S.food++; }
+  else if (what.startsWith('frog') && S.frogs.length < TANKS[S.tank]) { const free = S.coins < STARTER_COST && S.frogs.length < 2; if (free || pay(STARTER_COST)) addFrog(S, genesOf(+what.slice(4)), 1, null, Date.now()); }
+  save(); sync(); hud(); card(); if (!$('shop').hidden) shop();
+});
+
+// ---------- guide ----------
+let shown = null;
+function guide() {
+  let h = `<p>${Object.keys(S.found).length} of 71 met. Each column is a colour and each row a skin pattern. Tap one you have met to read about it.</p><div class="grid">`;
+  for (let p = 0; p < 8; p++) for (let c = 0; c < 8; c++) { const k = K(c, p), got = S.found[k]; h += `<button class="cell${got ? ' got' : ''}${shown === k ? ' pick' : ''}" data-k="${k}" aria-label="${got ? nameOf(k) : 'Not met yet'}"${got ? '' : ' disabled'}>${got ? frogSVG(genesOf(k)) : '?'}</button>`; }
+  h += `</div><p class="detail" id="detail">${detail(shown)}</p><h3>Legendary frogs</h3><div class="grid legs">`;
+  LEG.forEach((l, i) => { const k = 64 + i, got = S.found[k]; h += `<button class="cell${got ? ' got' : ''}${shown === k ? ' pick' : ''}" data-k="${k}" aria-label="${got ? l.n : 'Not met yet'}"${got ? '' : ' disabled'}>${got ? frogSVG(genesOf(k)) : '?'}</button>`; });
+  h += `</div><ul class="hints" style="margin-top:10px">`;
+  LEG.forEach((l, i) => {
+    const fa = S.found[l.a], fb = S.found[l.b];
+    h += `<li>${S.found[64 + i] ? `<b>${l.n}</b>: born from ${nameOf(l.a)} and ${nameOf(l.b)}.` : fa && fb ? `You have met both parents of a legendary frog: try ${nameOf(l.a)} with ${nameOf(l.b)}. It can take a few eggs.` : fa || fb ? `One parent of a legendary frog is ${nameOf(fa ? l.a : l.b)}. You have not met the other.` : 'A legendary frog whose parents you have not met.'}</li>`;
+  });
+  h += `</ul><h3>Pairs you have tried</h3>`;
+  const keys = Object.keys(S.crosses);
+  h += keys.length ? `<ul class="crosses">${keys.map(key => { const [a, b] = key.split(',').map(Number), out = S.crosses[key]; return `<li>${nameOf(a)} + ${nameOf(b)}: ${out.length ? out.map(nameOf).join(', ') : 'still growing'}</li>`; }).reverse().join('')}</ul>` : `<p>None yet. Every pair you try is written down here, with what hatched.</p>`;
+  $('guideIn').innerHTML = h;
+}
+function detail(k) {
+  if (k == null || !S.found[k]) return 'Tap a frog above.';
+  const from = S.found[k].from;
+  return `<b>${nameOf(k)}</b><br>Sells for ${sellOf(k)}. Egg to grown in ${fmt(growOf(k)).replace('about ', '')} with plain flies.<br>${from ? `First born from ${nameOf(from[0])} and ${nameOf(from[1])}.` : 'One of your first three frogs.'}`;
+}
+$('guideIn').addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c || c.disabled) return; shown = +c.dataset.k; sfx.pick(); const top = $('guide').scrollTop; guide(); $('guide').scrollTop = top; });
+
+// ---------- sheets ----------
+let opener = null;
+function open(id) { opener = document.activeElement; $('veil').hidden = false; $('shop').hidden = id !== 'shop'; $('guide').hidden = id !== 'guide'; (id === 'shop' ? shop : guide)(); $(id).querySelector('[data-close]').focus({ preventScroll: true }); }
+function close() { $('veil').hidden = true; $('shop').hidden = $('guide').hidden = true; if (opener && opener.focus) opener.focus({ preventScroll: true }); }
+$('openShop').addEventListener('click', () => { sfx.pick(); open('shop'); });
+$('openGuide').addEventListener('click', () => { sfx.pick(); open('guide'); });
+$('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('veil').hidden) close(); });
+$('sound').addEventListener('click', () => { S.sound = !S.sound; save(); hud(); sfx.pick(); });
+
+// ---------- go ----------
+S = load();
+const away = Date.now() - S.last;
+announce(advance(Date.now()), away > MIN);
+sync(); card(); hud(); save();
+let saved = Date.now();
+setInterval(() => {
+  const ev = advance(Date.now()); if (ev.met.length) announce(ev, false);
+  sync(); card(); hud();
+  if (ev.met.length || ev.grew || Date.now() - saved > 5000) { save(); saved = Date.now(); }
+}, 500);
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+// for tools/froguarium-check.mjs: the rules, so a tool can prove every kind can be reached
+window.Froguarium = { cross, LEG, COL, PAT, KEY, nameOf, growOf, sellOf, genesOf, get state() { return S; } };
+})();
+</script>
+</body>
+</html>
