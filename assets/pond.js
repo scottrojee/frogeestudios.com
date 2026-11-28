@@ -153,8 +153,9 @@
     };
     if (!calm) { setInterval(rise, 1700); rise(); rise(); }
 
+    const note = k => { const d = document.documentElement.dataset; d[k] = (+d[k] || 0) + 1; };   // counted for tools/site-toys.mjs
     const pop = b => {
-      sfx.pop();
+      sfx.pop(); note('pops');
       const r = b.getBoundingClientRect(), l = b.parentElement.getBoundingClientRect();
       // hold it where it is on the screen, then burst it
       b.style.left = (r.left - l.left) + 'px'; b.style.top = (r.top - l.top) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto';
@@ -187,7 +188,7 @@
       const pond = ponds.find(p => p.el.contains(e.target));
       if (!pond || calm) return;
       const l = pond.layer.getBoundingClientRect(), ring = document.createElement('span');
-      ring.className = 'ripple'; ring.style.left = (x - l.left) + 'px'; ring.style.top = (y - l.top) + 'px';
+      note('ripples'); ring.className = 'ripple'; ring.style.left = (x - l.left) + 'px'; ring.style.top = (y - l.top) + 'px';
       ring.addEventListener('animationend', () => ring.remove());
       pond.layer.append(ring);
     });

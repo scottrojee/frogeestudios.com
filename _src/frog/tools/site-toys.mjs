@@ -96,8 +96,10 @@ for (const [ename, launch] of engines) {
     await page.locator('#about h2').scrollIntoViewIfNeeded();
     const h2 = await page.locator('#about h2').boundingBox();
     await press(h2.x + h2.width / 2, h2.y - 14);
-    const rippled = await page.waitForSelector('#about .ripple', { state: 'attached', timeout: 1000 }).then(() => true, () => false);
-    check('pressing open water makes a ripple', rippled || await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches));
+    await page.waitForTimeout(150);
+    const water = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+    // a rising bubble may be passing under the press, and then it pops instead: that is also a right answer
+    check('pressing open water makes a ripple', +water.ripples >= 1 || +water.pops >= 2, JSON.stringify(water));
     await snap('5-water');
     check('the page is no wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => document.documentElement.scrollWidth + ' > ' + innerWidth));
     check('no script errors', !errors.length, errors.join(' | '));
