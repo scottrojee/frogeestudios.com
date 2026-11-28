@@ -105,7 +105,11 @@ for (const [ename, launch] of engines) {
       const g = await page.locator('.games').boundingBox(), vw = page.viewportSize().width;
       await page.locator('.games').scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
       const g2 = await page.locator('.games').boundingBox();
-      for (const [name, x, y] of [['right of the tiles', Math.min(vw - 30, g2.x + g2.width + 40), g2.y + 150], ['between the tiles', g2.x + g2.width / 2, g2.y + 150], ['under the tiles', g2.x + 200, g2.y + g2.height + 30]]) {
+      // open water around the tiles, wherever the layout leaves some: the gap between the first two, and under the list
+      const tiles = await page.locator('.games .game').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+      const spots = [['under the tiles', g2.x + 200, g2.y + g2.height + 30], ['left of the tiles', g2.x - 40, g2.y + 150]];
+      if (tiles[1] && tiles[1].l - tiles[0].r >= 12 && Math.abs(tiles[1].t - tiles[0].t) < 40) spots.push(['between the tiles', (tiles[0].r + tiles[1].l) / 2, tiles[0].t + 150]);
+      for (const [name, x, y] of spots) {
         await page.evaluate(() => getSelection().removeAllRanges());
         await page.mouse.dblclick(x, y); await page.waitForTimeout(100);
         const sel = await page.evaluate(() => { const s = getSelection(); return s.isCollapsed ? '' : 'selected: "' + s.toString().slice(0, 40) + '" (' + s.rangeCount + ' range)'; });
