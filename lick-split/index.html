@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lick Split</title>
+<meta name="description" content="Lick Split: a frog, a long tongue and a sky full of bouncing puffbugs. Every lick splits one in two. Clear twelve ponds. A small browser game from Frogee Studios.">
+<meta name="theme-color" content="#fff3c7">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Layout: the page is exactly one screen tall. A strip of sky (way home, name, score, sound, pause), the play field
+   (a canvas that keeps 4:3 and grows to fit), and on touch screens three big buttons under it (beside it when the
+   phone is on its side). Panels (start, paused, game over, won) lie over the field.
+   Look: the same pond as frogeestudios.com, with the site's two typefaces served from the site. */
+@font-face{font-family:"Bagel Fat One";src:url("/assets/fonts/bagel-fat-one-latin-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/assets/fonts/nunito-latin-variable.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap}
+:root{
+  --sky:#fff3c7; --bg:#bdeae2; --surface:#fffaea; --fg:#16302b; --muted:#35524c; --line:#16302b;
+  --sun:#ffd23f; --tongue:#ff6f9c; --frog:#43c463;
+  --display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q30 -2 60 12T120 12V24H0Z'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;height:100%}
+[hidden]{display:none!important}
+body{margin:0;height:100%;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--body);font-weight:600;font-size:16px;line-height:1.45;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.sky{flex:none;position:relative;background:var(--sky);padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 22px max(12px,env(safe-area-inset-left,0px))}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16px;background:var(--bg);-webkit-mask:var(--wave) repeat-x 50% 100%/120px 16px;mask:var(--wave) repeat-x 50% 100%/120px 16px}
+.top{max-width:980px;margin:0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(22px,6vw,32px);line-height:1;margin:0 auto 0 2px;white-space:nowrap}
+h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.05;margin:0 0 8px}
+p{margin:0 0 .7em}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+.btn,.home,.round,.key{position:relative;border:3px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn:active,.home:active,.round:active,.key.down{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;background:var(--sun);border-radius:999px;padding:0 24px;font-family:var(--display);font-size:19px;line-height:1;white-space:nowrap}
+.btn.plain{background:var(--surface)}
+.home,.round{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);padding:0;text-decoration:none}
+.home svg{width:34px;height:34px;display:block} .round svg{width:24px;height:24px;display:block}
+.round[aria-pressed="false"] .waves{display:none}
+.hud{order:5;flex-basis:100%;display:flex;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;font-family:var(--display);font-size:16px;line-height:1;background:var(--surface);border:3px solid var(--line);border-radius:999px;padding:7px 12px 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.lives{color:var(--tongue);letter-spacing:2px;-webkit-text-stroke:1px var(--line)}
+.chip.mult{background:var(--sun)} .chip.mode{background:var(--tongue)}
+@media (min-width:760px){ .hud{order:0;flex-basis:auto;margin-right:4px} h1{margin-right:auto} }
+
+main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.stage{flex:1;min-height:0;display:grid;place-items:center;padding:10px max(10px,env(safe-area-inset-right,0px)) 12px max(10px,env(safe-area-inset-left,0px))}
+.field{border:3px solid var(--line);border-radius:20px;box-shadow:0 6px 0 var(--line);overflow:hidden;background:var(--sky);line-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* touch buttons: under the field, or at its sides when the phone is on its side */
+.pad{flex:none;display:none;align-items:center;gap:14px;padding:4px max(16px,env(safe-area-inset-right,0px)) max(18px,calc(env(safe-area-inset-bottom,0px) + 10px)) max(16px,env(safe-area-inset-left,0px));touch-action:none}
+.touch .pad{display:flex}
+.key{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--surface);padding:0;touch-action:none}
+.key svg{width:34px;height:34px;display:block;pointer-events:none}
+.key.lick{margin-left:auto;width:92px;height:92px;background:var(--tongue);font-family:var(--display);font-size:22px}
+@media (orientation:landscape) and (max-height:540px){
+  .sky{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:16px}
+  .touch .stage{padding-left:190px;padding-right:130px}
+  .touch .pad{position:absolute;left:0;right:0;bottom:0;pointer-events:none;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+  .touch .pad .key{pointer-events:auto}
+}
+
+.veil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:rgba(17,69,64,.45)}
+.panel{width:min(100%,440px);max-height:100%;overflow:auto;background:var(--surface);border:3px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);padding:20px 22px 22px;text-align:center}
+.panel p{font-weight:700;color:var(--muted)}
+.panel .big{font-family:var(--display);font-size:22px;color:var(--fg)}
+.panel .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+.panel .keys{font-size:15px}
+</style>
+</head>
+<body>
+<header class="sky">
+  <div class="top">
+    <a class="home" href="/" aria-label="Frogee Studios: all the games" title="All the games"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></a>
+    <h1>Lick Split</h1>
+    <div class="hud" aria-live="off">
+      <span class="chip" id="hLevel">Pond 1</span>
+      <span class="chip" id="hScore">0</span>
+      <span class="chip lives" id="hLives" aria-label="3 lives">&hearts;&hearts;&hearts;</span>
+      <span class="chip mult" id="hMult" hidden>x2</span>
+      <span class="chip mode" id="hMode" hidden></span>
+    </div>
+    <button class="round" id="snd" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#16302b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="#16302b"/><g class="waves"><path d="M15.500 9.500a3.500 3.500 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g></svg></button>
+    <button class="round" id="pause" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="#16302b" aria-hidden="true"><rect x="6" y="5" width="4.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="stage" id="stage"><div class="field" id="field"><canvas id="c" width="800" height="600" aria-label="The pond: a frog on the bank and bouncing puffbugs"></canvas></div></div>
+  <div class="pad" id="pad">
+    <button class="key" id="bl" type="button" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#16302b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="key" id="br" type="button" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="#16302b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="key lick" id="bk" type="button" aria-label="Lick">Lick</button>
+  </div>
+
+  <div class="veil" id="veil">
+    <div class="panel" id="pStart">
+      <h2>Lick Split</h2>
+      <p>Lick a puffbug and it splits in two. Keep licking until they are small enough to eat. Do not let one land on you, and clear the pond before the light runs out.</p>
+      <p class="keys" id="keys">Move: arrow keys or A and D. Lick: space bar.</p>
+      <p class="big" id="bestLine" hidden></p>
+      <div class="acts"><button class="btn" id="play" type="button">Play</button><button class="btn plain" id="cont" type="button" hidden>Start at pond 2</button></div>
+    </div>
+    <div class="panel" id="pPause" hidden>
+      <h2>Paused</h2>
+      <div class="acts"><button class="btn" id="resume" type="button">Carry on</button></div>
+    </div>
+    <div class="panel" id="pEnd" hidden>
+      <h2 id="endTitle">Squashed</h2>
+      <p id="endText"></p>
+      <p class="big" id="endScore"></p>
+      <div class="acts"><button class="btn" id="again" type="button">Play again</button><button class="btn plain" id="retry" type="button" hidden>Start at pond 2</button></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+// ---------------------------------------------------------------- numbers that set how the game plays
+const W = 800, H = 600, FLOOR = 540;          // the field, in its own units; the bank's top edge is FLOOR
+const G = 900;                                 // gravity on bugs
+// one row per bug size (1 = smallest): radius, how high it bounces, how fast it drifts sideways, points
+const SIZES = [null, { r: 13, h: 110, vx: 140, pts: 50 }, { r: 22, h: 180, vx: 125, pts: 30 }, { r: 33, h: 255, vx: 110, pts: 20 }, { r: 46, h: 330, vx: 95, pts: 10 }];
+const SKIM = { h: 0.5, vx: 1.6 };              // a skimmer bounces half as high and drifts 1.6 times as fast
+const FROG_SPEED = 300, TONGUE_SPEED = 820, STICK_TIME = 2.5, CHILL_TIME = 6, CHILL_SLOW = 0.4;
+const TREAT_CHANCE = 0.15, TREATS = ['sticky', 'sticky', 'sticky', 'twin', 'twin', 'twin', 'chill', 'chill', 'leaf', 'leaf', 'time', 'time'];
+const TREAT_NAME = { sticky: 'Sticky tongue', twin: 'Two tongues', chill: 'Cold snap', leaf: 'Leaf hat', time: 'More light' };
+// the twelve ponds. t = seconds of light. bugs = [size, x, direction, 1 if a skimmer]. logs = [x, y, width]
+const LEVELS = [
+  { name: 'First bite',      t: 30, bugs: [[2, 250, 1]] },
+  { name: 'A bigger bite',   t: 40, bugs: [[3, 220, 1]] },
+  { name: 'Two at once',     t: 55, bugs: [[3, 180, 1], [3, 620, -1]] },
+  { name: 'The fat one',     t: 60, bugs: [[4, 200, 1]] },
+  { name: 'Skimmers',        t: 60, bugs: [[2, 140, 1, 1], [2, 660, -1, 1], [3, 400, 1]] },
+  { name: 'The old log',     t: 65, bugs: [[3, 150, 1], [3, 650, -1]], logs: [[310, 250, 180]] },
+  { name: 'Big and bigger',  t: 75, bugs: [[4, 180, 1], [3, 620, -1]] },
+  { name: 'Rush hour',       t: 80, bugs: [[3, 140, 1], [3, 400, -1], [3, 660, -1], [3, 280, 1, 1]] },
+  { name: 'Two logs',        t: 80, bugs: [[4, 400, 1], [2, 120, 1, 1], [2, 680, -1, 1]], logs: [[90, 290, 170], [540, 290, 170]] },
+  { name: 'A pair of fat ones', t: 95, bugs: [[4, 170, 1], [4, 630, -1]] },
+  { name: 'Late supper',     t: 105, bugs: [[4, 400, -1], [3, 140, 1], [3, 660, -1], [3, 300, 1, 1]] },
+  { name: 'The swarm',       t: 130, bugs: [[4, 140, 1], [4, 400, -1], [4, 660, -1]], logs: [[330, 210, 140]] },
+];
+// the day passes as the ponds go by: morning, evening, dusk
+const SKIES = [
+  { top: '#fff3c7', bot: '#ffe7a3', orb: '#ffd23f', ox: 650, oy: 110, hill: '#bdeae2', hill2: '#a4dfd3' },
+  { top: '#ffe2a8', bot: '#ffb48c', orb: '#ff8a5c', ox: 640, oy: 250, hill: '#a9dcc6', hill2: '#8fcfb6' },
+  { top: '#5f5ca8', bot: '#f3a98f', orb: '#fffaea', ox: 650, oy: 105, hill: '#6aa9a0', hill2: '#5b9a92' },
+];
+const LINE = '#16302b', PINK = '#ff6f9c', GREEN = '#43c463', CREAM = '#fffaea', SUN = '#ffd23f';
+const BUG_COL = [null, '#8fe0f2', '#ffd23f', '#ff8a5c', '#b98cf0'], SKIM_COL = '#4fc7b5';
+const SAVE_KEY = 'frogee.licksplit';
+
+// ---------------------------------------------------------------- save (best score, furthest pond, sound on or off)
+let save = { best: 0, far: 1, mute: false };
+try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (j && typeof j === 'object') save = { best: Math.max(0, +j.best || 0), far: Math.min(LEVELS.length, Math.max(1, Math.floor(+j.far) || 1)), mute: !!j.mute }; } catch (e) {}
+const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+
+// ---------------------------------------------------------------- sound, made in code and kept quiet
+let ac = null, master = null;
+function audio() {
+  if (save.mute) return null;
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = 0.13; master.connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f0, f1, dur, type = 'sine', vol = 1, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  lick: () => tone(300, 620, 0.09, 'triangle', 0.5),
+  pop: s => tone(760 - s * 120, 380 - s * 60, 0.11, 'sine', 0.8),
+  eat: () => { tone(700, 1050, 0.07, 'sine', 0.7); tone(1050, 1400, 0.08, 'sine', 0.6, 0.06); },
+  treat: () => { tone(520, 780, 0.1, 'triangle', 0.6); tone(780, 1040, 0.14, 'triangle', 0.6, 0.09); },
+  hit: () => tone(260, 70, 0.4, 'triangle', 0.9),
+  guard: () => tone(420, 300, 0.16, 'triangle', 0.7),
+  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.6, i * 0.1)),
+  over: () => [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.26, 'triangle', 0.6, i * 0.2)),
+};
+
+// ---------------------------------------------------------------- state
+const S = {
+  phase: 'menu', phaseT: 0, paused: false, god: false,
+  level: 1, score: 0, lives: 3, combo: 0, time: 0, mode: '', leaf: false, chill: 0, safe: 0,
+  fx: W / 2, fdir: 0, hop: 0, lickT: 0, cool: 0,
+  bugs: [], logs: [], tongues: [], treats: [], parts: [], floats: [], clock: 0, bonus: 0, why: '',
+};
+const input = { left: false, right: false, lick: false, tap: false };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mult = () => 1 + Math.min(4, Math.floor(S.combo / 3));
+const bounceV = b => Math.sqrt(2 * G * SIZES[b.s].h * (b.k ? SKIM.h : 1));
+const driftV = (s, k) => SIZES[s].vx * (k ? SKIM.vx : 1);
+function bug(s, x, y, dir, k, vy = 0) { return { s, k: k ? 1 : 0, r: SIZES[s].r, x, y, vx: dir * driftV(s, k), vy, sq: 0, flap: rnd(0, 6) }; }
+
+function startGame(level) {
+  S.level = clamp(level | 0, 1, LEVELS.length); S.score = 0; S.lives = 3; S.combo = 0; S.mode = ''; S.leaf = false;
+  loadLevel(); showPanel(null); audio();
+}
+function loadLevel() {
+  const L = LEVELS[S.level - 1];
+  S.bugs = L.bugs.map(([s, x, dir, k]) => bug(s, x, FLOOR - SIZES[s].r - SIZES[s].h * (k ? SKIM.h : 1), dir, k));
+  S.logs = (L.logs || []).map(([x, y, w]) => ({ x, y, w, h: 24 }));
+  S.tongues = []; S.treats = []; S.parts = []; S.floats = [];
+  S.time = L.t; S.chill = 0; S.safe = 0; S.fx = W / 2; S.fdir = 0; S.lickT = 0; S.cool = 0;
+  S.phase = 'ready'; S.phaseT = 1.3;
+  if (S.level > save.far) { save.far = S.level; store(); }
+  hud();
+}
+function addScore(n, x, y, label) {
+  S.score += n; S.floats.push({ x, y, t: 0, text: label || '+' + n });
+}
+function burst(x, y, col, n, speed) {
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(0.3, 1) * speed; S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, life: rnd(0.3, 0.6), r: rnd(2.5, 5), col }); }
+}
+function lose(why) {
+  if (S.god) return;
+  S.phase = 'dead'; S.phaseT = 1.3; S.why = why; S.combo = 0; S.tongues = []; sfx.hit(); hud();
+}
+function ceilingAt(x) { let top = 0; for (const l of S.logs) if (x >= l.x - 2 && x <= l.x + l.w + 2) top = Math.max(top, l.y + l.h); return top; }
+
+function hitBug(b, i, t) {
+  const col = b.k ? SKIM_COL : BUG_COL[b.s];
+  S.bugs.splice(i, 1); S.combo++;
+  const pts = SIZES[b.s].pts * mult();
+  if (b.s > 1) {
+    const s = b.s - 1;
+    S.bugs.push(bug(s, b.x - b.r * 0.4, b.y, -1, b.k, -300), bug(s, b.x + b.r * 0.4, b.y, 1, b.k, -300));
+    burst(b.x, b.y, col, 8, 180); sfx.pop(b.s); addScore(pts, b.x, b.y - b.r);
+    if (S.treats.length < 2 && Math.random() < TREAT_CHANCE) S.treats.push({ x: clamp(b.x, 24, W - 24), y: b.y, type: TREATS[Math.floor(Math.random() * TREATS.length)], rest: 6 });
+  } else { burst(b.x, b.y, col, 12, 240); burst(b.x, b.y, CREAM, 5, 140); sfx.eat(); addScore(pts, b.x, b.y - b.r); }
+  if (t) S.tongues.splice(S.tongues.indexOf(t), 1);
+  hud();
+}
+function takeTreat(tr) {
+  sfx.treat(); S.floats.push({ x: clamp(tr.x, 90, W - 90), y: FLOOR - 70, t: 0, text: TREAT_NAME[tr.type] + '!' });
+  if (tr.type === 'sticky' || tr.type === 'twin') S.mode = tr.type;
+  else if (tr.type === 'chill') S.chill = CHILL_TIME;
+  else if (tr.type === 'leaf') S.leaf = true;
+  else if (tr.type === 'time') S.time = Math.min(LEVELS[S.level - 1].t, S.time + 12);
+  hud();
+}
+
+// ---------------------------------------------------------------- one step of the game (dt is always 1/120 s)
+function step(dt) {
+  S.clock += dt;
+  for (const p of S.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; }
+  S.parts = S.parts.filter(p => p.t < p.life);
+  for (const f of S.floats) f.t += dt;
+  S.floats = S.floats.filter(f => f.t < 1.1);
+  if (S.phase === 'menu' || S.phase === 'over' || S.phase === 'won') return;
+  if (S.phase === 'ready') { S.phaseT -= dt; if (S.phaseT <= 0) S.phase = 'play'; return; }
+  if (S.phase === 'dead') {
+    S.phaseT -= dt;
+    if (S.phaseT <= 0) { S.lives--; S.mode = ''; S.leaf = false; if (S.lives <= 0) endGame(false); else loadLevel(); }
+    return;
+  }
+  if (S.phase === 'clear') {
+    S.phaseT -= dt;
+    if (S.phaseT <= 0) { if (S.level >= LEVELS.length) endGame(true); else { S.level++; if (S.level % 4 === 1 && S.lives < 5) S.lives++; loadLevel(); } }
+    return;
+  }
+  // ---- playing
+  S.fdir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  S.fx = clamp(S.fx + S.fdir * FROG_SPEED * dt, 26, W - 26);
+  S.hop = S.fdir ? S.hop + dt : 0;
+  S.cool -= dt; S.lickT -= dt; S.safe -= dt;
+  if ((input.lick || input.tap) && S.cool <= 0 && S.tongues.length < (S.mode === 'twin' ? 2 : 1)) {
+    S.tongues.push({ x: S.fx, top: FLOOR - 34, stuck: 0 }); S.cool = 0.14; S.lickT = 0.25; sfx.lick();
+  }
+  input.tap = false;
+  for (let i = S.tongues.length - 1; i >= 0; i--) {
+    const t = S.tongues[i];
+    if (t.stuck > 0) { t.stuck -= dt; if (t.stuck <= 0) { S.tongues.splice(i, 1); S.combo = 0; hud(); } continue; }
+    t.top -= TONGUE_SPEED * dt; S.lickT = 0.12;
+    const lim = ceilingAt(t.x);
+    if (t.top <= lim) { t.top = lim; if (S.mode === 'sticky') t.stuck = STICK_TIME; else { S.tongues.splice(i, 1); S.combo = 0; hud(); } }
+  }
+  const bdt = dt * (S.chill > 0 ? CHILL_SLOW : 1);
+  if (S.chill > 0) S.chill -= dt;
+  for (const b of S.bugs) {
+    b.vy += G * bdt; b.x += b.vx * bdt; b.y += b.vy * bdt; b.flap += bdt * 22; b.sq = Math.max(0, b.sq - dt * 5);
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); } else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+    if (b.y + b.r > FLOOR) { b.y = FLOOR - b.r; b.vy = -bounceV(b); b.sq = 1; }
+    for (const l of S.logs) {
+      const cx = clamp(b.x, l.x, l.x + l.w), cy = clamp(b.y, l.y, l.y + l.h);
+      let dx = b.x - cx, dy = b.y - cy, d2 = dx * dx + dy * dy;
+      if (d2 >= b.r * b.r) continue;
+      if (d2 < 0.0001) { dx = 0; dy = -1; d2 = 1; }
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      b.x = cx + nx * b.r; b.y = cy + ny * b.r;
+      if (Math.abs(ny) >= Math.abs(nx)) { if (ny < 0) { b.vy = -bounceV(b); b.sq = 1; } else b.vy = Math.max(60, Math.abs(b.vy)); }
+      else b.vx = Math.abs(b.vx) * (nx < 0 ? -1 : 1);
+    }
+  }
+  // tongues against bugs: the tongue is an upright line from its tip down to the frog's mouth
+  for (let i = S.bugs.length - 1; i >= 0; i--) {
+    const b = S.bugs[i];
+    for (const t of S.tongues) {
+      const cy = clamp(b.y, t.top, FLOOR - 30), dx = b.x - t.x, dy = b.y - cy;
+      if (dx * dx + dy * dy < (b.r + 4) * (b.r + 4)) { hitBug(b, i, t); break; }
+    }
+  }
+  // bugs against the frog (a box a little smaller than the frog looks)
+  if (S.safe <= 0) for (const b of S.bugs) {
+    const cx = clamp(b.x, S.fx - 17, S.fx + 17), cy = clamp(b.y, FLOOR - 40, FLOOR - 2), dx = b.x - cx, dy = b.y - cy;
+    if (dx * dx + dy * dy < b.r * b.r * 0.85) {
+      if (S.leaf) { S.leaf = false; S.safe = 1.5; sfx.guard(); burst(S.fx, FLOOR - 50, '#7fe08f', 10, 200); hud(); }
+      else lose('bug');
+      break;
+    }
+  }
+  for (let i = S.treats.length - 1; i >= 0; i--) {
+    const tr = S.treats[i];
+    if (tr.y < FLOOR - 16) tr.y = Math.min(FLOOR - 16, tr.y + 150 * dt); else tr.rest -= dt;
+    if (Math.abs(tr.x - S.fx) < 34 && tr.y > FLOOR - 64) { takeTreat(tr); S.treats.splice(i, 1); }
+    else if (tr.rest <= 0) S.treats.splice(i, 1);
+  }
+  if (S.phase !== 'play') return;
+  if (!S.bugs.length) {
+    S.phase = 'clear'; S.phaseT = 1.9; S.tongues = []; S.bonus = Math.ceil(S.time) * 5; S.score += S.bonus; sfx.clear(); hud(); return;
+  }
+  const before = Math.ceil(S.time); S.time -= dt;
+  if (S.time <= 0) { S.time = 0; lose('dark'); }
+  else if (S.time < 10 && Math.ceil(S.time) !== before) tone(880, 880, 0.05, 'sine', 0.35);
+}
+function endGame(won) {
+  S.phase = won ? 'won' : 'over';
+  const best = S.score > save.best; if (best) { save.best = S.score; store(); }
+  if (won) sfx.clear(); else sfx.over();
+  $('endTitle').textContent = won ? 'Full frog' : (S.why === 'dark' ? 'Too dark to see' : 'Squashed');
+  $('endText').textContent = won ? 'All twelve ponds are clear and there is not a puffbug left in the sky.'
+    : (S.why === 'dark' ? 'The light ran out on pond ' + S.level + ' of ' + LEVELS.length + '.' : 'A puffbug landed on you on pond ' + S.level + ' of ' + LEVELS.length + '.');
+  $('endScore').textContent = 'Score ' + S.score.toLocaleString('en-US') + (best ? '. Your best yet!' : '. Best ' + save.best.toLocaleString('en-US'));
+  $('retry').hidden = won || S.level < 2; $('retry').textContent = 'Start at pond ' + S.level;
+  showPanel('pEnd'); hud();
+}
+
+// ---------------------------------------------------------------- drawing
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let scale = 1;
+function ell(x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.2832); }
+function fillStroke(fill, lw = 3) { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = LINE; g.stroke(); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function label(text, x, y, size, fill = CREAM) {
+  g.font = `400 ${size}px "Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = Math.max(5, size * 0.22); g.strokeStyle = LINE; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y);
+}
+function drawSky() {
+  const k = SKIES[Math.min(2, Math.floor((S.level - 1) / 4))], gr = g.createLinearGradient(0, 0, 0, FLOOR);
+  gr.addColorStop(0, k.top); gr.addColorStop(1, k.bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  ell(k.ox, k.oy, 46, 46); g.fillStyle = k.orb; g.fill(); g.lineWidth = 3; g.strokeStyle = LINE; g.stroke();
+  if (k === SKIES[2]) {                                   // dusk: a bite out of the moon, and fireflies
+    ell(k.ox + 20, k.oy - 12, 34, 34); g.fillStyle = k.top; g.fill();
+    for (let i = 0; i < 9; i++) { const x = (i * 97 + 40) % W, y = 120 + (i * 61) % 300, a = 0.35 + 0.35 * Math.sin(S.clock * 2 + i * 1.7); ell(x + Math.sin(S.clock * 0.6 + i) * 14, y + Math.cos(S.clock * 0.5 + i * 2) * 10, 3, 3); g.fillStyle = `rgba(255,243,160,${a})`; g.fill(); }
+  } else {                                                // day: two slow clouds
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    for (let i = 0; i < 2; i++) { const x = ((S.clock * (6 + i * 3) + i * 430 + 80) % (W + 240)) - 120, y = 80 + i * 90; ell(x, y, 46, 17); g.fill(); ell(x + 30, y - 12, 30, 17); g.fill(); ell(x - 28, y - 8, 24, 14); g.fill(); }
+  }
+  g.fillStyle = k.hill2; ell(180, FLOOR + 20, 330, 120); g.fill(); ell(680, FLOOR + 30, 300, 150); g.fill();
+  g.fillStyle = k.hill; ell(430, FLOOR + 40, 360, 110); g.fill();
+  // cattails at both edges
+  g.lineCap = 'round';
+  for (const [x, hgt, lean] of [[26, 190, 8], [52, 140, -6], [770, 205, -9], [744, 150, 7], [716, 110, -4]]) {
+    const sway = Math.sin(S.clock * 1.1 + x) * 4, tx = x + lean + sway, ty = FLOOR - hgt;
+    g.beginPath(); g.moveTo(x, FLOOR); g.quadraticCurveTo(x + lean * 0.3, FLOOR - hgt * 0.5, tx, ty + 26); g.lineWidth = 5; g.strokeStyle = LINE; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#2fa24f'; g.stroke();
+    g.save(); g.translate(tx, ty + 8); g.rotate((lean + sway) * 0.012); rrect(-6, -20, 12, 40, 6); fillStroke('#8a5a36', 2.5); g.restore();
+  }
+}
+function drawBank() {
+  g.fillStyle = '#2f8f55'; g.fillRect(0, FLOOR, W, H - FLOOR);
+  g.fillStyle = '#6fd07a'; g.fillRect(0, FLOOR, W, 12);
+  g.fillStyle = LINE; g.fillRect(0, FLOOR - 1.5, W, 3);
+  g.lineWidth = 2.5; g.strokeStyle = LINE; g.fillStyle = '#6fd07a';
+  for (let x = 14; x < W; x += 58) { g.beginPath(); g.moveTo(x, FLOOR); g.lineTo(x + 5, FLOOR - 10); g.lineTo(x + 9, FLOOR); g.lineTo(x + 15, FLOOR - 13); g.lineTo(x + 19, FLOOR); g.closePath(); g.fill(); g.stroke(); }
+  // the light that is left: a bar that empties
+  const L = LEVELS[S.level - 1], f = clamp(S.time / L.t, 0, 1), bx = 70, bw = W - 110, by = FLOOR + 26;
+  rrect(bx, by, bw, 16, 8); fillStroke('#1f6e42', 3);
+  if (f > 0.01) { rrect(bx + 3, by + 3, Math.max(10, (bw - 6) * f), 10, 5); g.fillStyle = S.time < 10 && Math.floor(S.clock * 4) % 2 ? PINK : SUN; g.fill(); }
+  ell(44, by + 8, 13, 13); fillStroke(SUN, 3);
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + S.clock * 0.4; g.beginPath(); g.moveTo(44 + Math.cos(a) * 17, by + 8 + Math.sin(a) * 17); g.lineTo(44 + Math.cos(a) * 22, by + 8 + Math.sin(a) * 22); g.lineWidth = 3; g.strokeStyle = LINE; g.stroke(); }
+}
+function drawLog(l) {
+  rrect(l.x, l.y, l.w, l.h, 11); fillStroke('#b07a45', 3);
+  g.strokeStyle = 'rgba(22,48,43,.35)'; g.lineWidth = 2;
+  for (let x = l.x + 26; x < l.x + l.w - 14; x += 34) { g.beginPath(); g.moveTo(x, l.y + 7); g.lineTo(x + 12, l.y + 7); g.stroke(); g.beginPath(); g.moveTo(x - 10, l.y + 16); g.lineTo(x + 4, l.y + 16); g.stroke(); }
+  ell(l.x + 11, l.y + l.h / 2, 5, 8); fillStroke('#e2b47a', 2.5);
+  ell(l.x + l.w - 22, l.y - 3, 12, 6, -0.4); fillStroke('#7fe08f', 2.5);
+}
+function drawBug(b) {
+  const r = b.r, col = b.k ? SKIM_COL : BUG_COL[b.s], lw = r > 20 ? 3 : 2.5;
+  g.save(); g.translate(b.x, b.y + r); g.scale(1 + b.sq * 0.16, 1 - b.sq * 0.16); g.translate(0, -r);
+  const fl = Math.sin(b.flap) * 0.35;
+  for (const sgn of [-1, 1]) { ell(sgn * r * 0.62, -r * 0.86, r * (b.k ? 0.62 : 0.46), r * 0.26, sgn * (-0.5 + fl)); g.fillStyle = S.chill > 0 ? 'rgba(210,240,255,.9)' : 'rgba(255,255,255,.82)'; g.fill(); g.lineWidth = lw - 0.5; g.strokeStyle = LINE; g.stroke(); }
+  g.lineWidth = lw; g.strokeStyle = LINE; g.lineCap = 'round';
+  for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(sgn * r * 0.35, r * 0.85); g.lineTo(sgn * r * 0.5, r * 1.12); g.stroke(); }
+  ell(0, 0, r, r); fillStroke(col, lw);
+  g.save(); ell(0, 0, r - lw / 2, r - lw / 2); g.clip();
+  if (b.k) { g.fillStyle = 'rgba(22,48,43,.28)'; g.fillRect(-r, r * 0.3, 2 * r, r * 0.22); g.fillRect(-r, r * 0.66, 2 * r, r * 0.2); }
+  else { ell(0, r * 0.75, r * 0.8, r * 0.5); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); }
+  if (S.chill > 0) { g.fillStyle = 'rgba(190,230,255,.45)'; g.fillRect(-r, -r, 2 * r, 2 * r); }
+  g.restore();
+  const look = clamp((S.fx - b.x) / 300, -1, 1), er = r * 0.25;
+  for (const sgn of [-1, 1]) {
+    ell(sgn * r * 0.36, -r * 0.16, er, er * 1.1); fillStroke('#fff', Math.max(1.5, lw - 1));
+    ell(sgn * r * 0.36 + look * er * 0.4, -r * 0.16 + er * 0.35, er * 0.48, er * 0.48); g.fillStyle = LINE; g.fill();
+    if (b.s > 2) { g.beginPath(); g.moveTo(sgn * r * 0.62, -r * 0.56); g.lineTo(sgn * r * 0.14, -r * 0.4); g.lineWidth = lw; g.strokeStyle = LINE; g.stroke(); }
+  }
+  g.beginPath(); if (b.s > 2) g.arc(0, r * 0.5, r * 0.2, 3.5, 5.92); else g.arc(0, r * 0.2, r * 0.2, 0.5, 2.64); g.lineWidth = Math.max(1.5, lw - 0.5); g.strokeStyle = LINE; g.stroke();
+  g.restore();
+}
+function drawTongue(t) {
+  const y0 = FLOOR - 32;
+  g.lineCap = 'round'; g.beginPath(); g.moveTo(t.x, y0); g.lineTo(t.x, t.top + 7);
+  g.lineWidth = 12; g.strokeStyle = LINE; g.stroke(); g.lineWidth = 6; g.strokeStyle = PINK; g.stroke();
+  if (t.stuck > 0) { const blink = t.stuck < 0.7 && Math.floor(S.clock * 12) % 2; ell(t.x, t.top + 5, 15, 7); fillStroke(blink ? CREAM : PINK, 3); }
+  else { ell(t.x, t.top + 8, 8, 8); fillStroke(PINK, 3); }
+}
+function drawFrog() {
+  const dead = S.phase === 'dead', licking = S.lickT > 0 && !dead;
+  let y = FLOOR, rot = 0;
+  if (dead) { const u = 1 - S.phaseT / 1.3; y = FLOOR - Math.sin(Math.min(1, u * 1.6) * 3.1416) * 90; rot = Math.min(1, u * 2) * 3.1416; }
+  const bob = S.fdir && !dead ? -Math.abs(Math.sin(S.hop * 14)) * 7 : 0;
+  if (S.safe > 0 && Math.floor(S.clock * 14) % 2) return;
+  g.save(); g.translate(S.fx, y); 
+  if (!dead) { ell(0, 0, 26, 5); g.fillStyle = 'rgba(22,48,43,.22)'; g.fill(); }
+  g.translate(0, -22); g.rotate(rot); g.translate(0, 22 + bob);
+  const shapes = () => { ell(-17, -5, 10, 6); g.fill(); g.stroke(); ell(17, -5, 10, 6); g.fill(); g.stroke(); ell(0, -20, 24, 19); g.fill(); g.stroke(); ell(-12, -38, 10, 10); g.fill(); g.stroke(); ell(12, -38, 10, 10); g.fill(); g.stroke(); };
+  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = LINE; g.fillStyle = LINE; shapes();
+  g.lineWidth = 0.01; g.strokeStyle = GREEN; g.fillStyle = GREEN; shapes();
+  ell(0, -12, 14, 9); g.fillStyle = '#b9f0a8'; g.fill();
+  const lx = dead ? 0 : S.fdir * 2, ly = licking ? -2.4 : 0.5;
+  for (const sgn of [-1, 1]) {
+    ell(sgn * 12, -38, 6.5, 6.5); g.fillStyle = '#fff'; g.fill();
+    if (dead) { g.lineWidth = 2.5; g.strokeStyle = LINE; g.beginPath(); g.moveTo(sgn * 12 - 3.5, -41.5); g.lineTo(sgn * 12 + 3.5, -34.5); g.moveTo(sgn * 12 + 3.5, -41.5); g.lineTo(sgn * 12 - 3.5, -34.5); g.stroke(); }
+    else { ell(sgn * 12 + lx, -38 + ly, 3.5, 3.5); g.fillStyle = LINE; g.fill(); }
+    ell(sgn * 19, -18, 3.6, 3.6); g.fillStyle = PINK; g.fill();
+  }
+  if (licking) { ell(0, -29, 9, 7); g.fillStyle = LINE; g.fill(); ell(0, -27, 5.5, 4); g.fillStyle = PINK; g.fill(); }
+  else { g.beginPath(); if (dead) g.arc(0, -16, 8, 3.6, 5.8); else g.arc(0, -27, 10, 0.5, 2.64); g.lineWidth = 2.6; g.lineCap = 'round'; g.strokeStyle = LINE; g.stroke(); }
+  if (S.leaf) { g.save(); g.translate(0, -47); g.rotate(-0.12); g.beginPath(); g.moveTo(-24, 3); g.quadraticCurveTo(0, -19, 26, 1); g.quadraticCurveTo(0, 9, -24, 3); g.closePath(); fillStroke('#7fe08f', 3); g.beginPath(); g.moveTo(-18, 2); g.lineTo(20, 0); g.lineWidth = 2; g.stroke(); g.restore(); }
+  g.restore();
+}
+function drawTreat(tr) {
+  if (tr.rest < 2 && Math.floor(S.clock * 8) % 2) return;
+  const y = tr.y + Math.sin(S.clock * 5 + tr.x) * 2;
+  g.save(); g.translate(tr.x, y); ell(0, 0, 16, 16); fillStroke(CREAM, 3);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (tr.type === 'sticky') { g.beginPath(); g.moveTo(0, 9); g.lineTo(0, -3); g.lineWidth = 5; g.strokeStyle = PINK; g.stroke(); ell(0, -6, 8, 4); fillStroke(PINK, 2); }
+  else if (tr.type === 'twin') { for (const x of [-5, 5]) { g.beginPath(); g.moveTo(x, 9); g.lineTo(x, -6); g.lineWidth = 7; g.strokeStyle = LINE; g.stroke(); g.lineWidth = 3.5; g.strokeStyle = PINK; g.stroke(); } }
+  else if (tr.type === 'chill') { g.lineWidth = 2.6; g.strokeStyle = '#3a9bd6'; for (let i = 0; i < 3; i++) { const a = i * 1.047; g.beginPath(); g.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); g.lineTo(-Math.cos(a) * 10, -Math.sin(a) * 10); g.stroke(); } }
+  else if (tr.type === 'leaf') { g.beginPath(); g.moveTo(-10, 3); g.quadraticCurveTo(0, -13, 10, 1); g.quadraticCurveTo(0, 8, -10, 3); g.closePath(); fillStroke('#7fe08f', 2.2); }
+  else { ell(0, 0, 6, 6); fillStroke(SUN, 2.2); g.lineWidth = 2.2; for (let i = 0; i < 8; i++) { const a = i * 0.785; g.beginPath(); g.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); } }
+  g.restore();
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  drawSky();
+  for (const l of S.logs) drawLog(l);
+  drawBank();
+  for (const tr of S.treats) drawTreat(tr);
+  for (const t of S.tongues) drawTongue(t);
+  drawFrog();
+  for (const b of S.bugs) drawBug(b);
+  for (const p of S.parts) { g.globalAlpha = 1 - p.t / p.life; ell(p.x, p.y, p.r, p.r); g.fillStyle = p.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = LINE; g.stroke(); }
+  g.globalAlpha = 1;
+  if (S.chill > 0) { g.fillStyle = 'rgba(170,215,255,.16)'; g.fillRect(0, 0, W, FLOOR); }
+  for (const f of S.floats) { g.globalAlpha = clamp(2.2 - f.t * 2, 0, 1); label(f.text, f.x, f.y - f.t * 46, f.text.length > 5 ? 24 : 22, f.text.length > 5 ? SUN : CREAM); }
+  g.globalAlpha = 1;
+  if (S.phase === 'ready') { label('Pond ' + S.level, W / 2, 210, 60, SUN); label(LEVELS[S.level - 1].name, W / 2, 268, 30); }
+  else if (S.phase === 'clear') { label('Pond clear!', W / 2, 210, 60, SUN); label('Light left: +' + S.bonus, W / 2, 268, 30); }
+  else if (S.phase === 'dead') label(S.why === 'dark' ? 'Too dark!' : 'Squashed!', W / 2, 220, 54, PINK);
+}
+
+// ---------------------------------------------------------------- the page around the field
+const $ = id => document.getElementById(id);
+const hudLast = {};
+function setText(id, v) { if (hudLast[id] !== v) { hudLast[id] = v; $(id).textContent = v; } }
+function hud() {
+  setText('hLevel', 'Pond ' + S.level + ' of ' + LEVELS.length); setText('hScore', S.score.toLocaleString('en-US'));
+  const n = Math.max(0, S.lives - (S.phase === 'dead' ? 1 : 0));
+  if (hudLast.lives !== n) { hudLast.lives = n; $('hLives').textContent = n ? '\u2665'.repeat(n) : '\u2013'; $('hLives').setAttribute('aria-label', n + (n === 1 ? ' life' : ' lives')); }
+  const m = mult(); $('hMult').hidden = m < 2; setText('hMult', 'x' + m);
+  const mode = S.mode === 'sticky' ? 'Sticky' : S.mode === 'twin' ? 'Two tongues' : ''; $('hMode').hidden = !mode; setText('hMode', mode);
+}
+function showPanel(id) {
+  for (const p of ['pStart', 'pPause', 'pEnd']) $(p).hidden = p !== id;
+  $('veil').hidden = !id;
+  if (id) { const b = $(id).querySelector('button:not([hidden])'); if (b) b.focus({ preventScroll: true }); }
+}
+function menu() {
+  $('bestLine').hidden = !save.best; $('bestLine').textContent = 'Best score ' + save.best.toLocaleString('en-US');
+  $('cont').hidden = save.far < 2; $('cont').textContent = 'Start at pond ' + save.far;
+}
+function setPaused(on) {
+  if (on && !(S.phase === 'ready' || S.phase === 'play')) return;
+  if (on === S.paused) return;
+  S.paused = on; input.left = input.right = input.lick = input.tap = false;
+  showPanel(on ? 'pPause' : null);
+}
+function fit() {
+  const st = $('stage'), cs = getComputedStyle(st);
+  const aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 12;
+  const k = Math.max(0.2, Math.min(aw / W, ah / H, 1.5)), w = Math.floor(W * k), h = Math.floor(H * k), dpr = Math.min(3, window.devicePixelRatio || 1);
+  $('field').style.width = (w + 6) + 'px'; $('field').style.height = (h + 6) + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / W;
+  draw();
+}
+function touchMode() {
+  if (document.body.classList.contains('touch')) return;
+  document.body.classList.add('touch'); $('keys').textContent = 'Move with the two arrow buttons. Lick with the pink button.'; fit();
+}
+
+// keys
+const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ' ': 'lick', ArrowUp: 'lick', w: 'lick', W: 'lick' };
+addEventListener('keydown', e => {
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (S.paused) setPaused(false); else setPaused(true); return; }
+  const k = KEYS[e.key]; if (!k) return;
+  if (!$('veil').hidden) return;                      // a panel is open: leave space and arrows to its buttons
+  e.preventDefault(); if (k === 'lick' && !e.repeat) input.tap = true; input[k] = true;
+});
+addEventListener('keyup', e => { const k = KEYS[e.key]; if (k) input[k] = false; });
+addEventListener('blur', () => { input.left = input.right = input.lick = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+// a press on the field licks too (mouse); on a touch screen the three buttons do the work
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { input.tap = true; e.preventDefault(); } });
+for (const [id, k] of [['bl', 'left'], ['br', 'right'], ['bk', 'lick']]) {
+  const b = $(id);
+  const up = () => { input[k] = false; b.classList.remove('down'); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} input[k] = true; if (k === 'lick') input.tap = true; b.classList.add('down'); audio(); });
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+addEventListener('touchstart', touchMode, { passive: true, once: true });
+if (window.matchMedia && matchMedia('(pointer:coarse)').matches) touchMode();
+$('play').addEventListener('click', () => startGame(1));
+$('cont').addEventListener('click', () => startGame(save.far));
+$('again').addEventListener('click', () => startGame(1));
+$('retry').addEventListener('click', () => startGame(S.level));
+$('resume').addEventListener('click', () => setPaused(false));
+$('pause').addEventListener('click', () => setPaused(!S.paused));
+$('snd').addEventListener('click', () => { save.mute = !save.mute; store(); $('snd').setAttribute('aria-pressed', String(!save.mute)); if (!save.mute) sfx.lick(); else if (ac) ac.suspend(); });
+$('snd').setAttribute('aria-pressed', String(!save.mute));
+addEventListener('resize', fit);
+if (window.ResizeObserver) new ResizeObserver(fit).observe($('stage'));
+if (document.fonts && document.fonts.load) document.fonts.load('30px "Bagel Fat One"').then(() => draw()).catch(() => {});
+
+// ---------------------------------------------------------------- the loop: fixed steps of 1/120 s
+const STEP = 1 / 120; let last = 0, acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  if (!S.paused) { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } }
+  draw();
+}
+// a few bugs drift behind the start panel so the first screen shows what the game is
+S.bugs = [bug(4, 170, 200, 1, 0), bug(3, 560, 300, -1, 0), bug(2, 380, 380, 1, 1)];
+const idle = setInterval(() => { if (S.phase !== 'menu') return clearInterval(idle); if (S.paused) return; for (const b of S.bugs) { const k = 1 / 60; b.vy += G * k; b.x += b.vx * k; b.y += b.vy * k; b.flap += k * 22; b.sq = Math.max(0, b.sq - k * 5); if (b.x < b.r) b.vx = Math.abs(b.vx); if (b.x > W - b.r) b.vx = -Math.abs(b.vx); if (b.y + b.r > FLOOR) { b.y = FLOOR - b.r; b.vy = -bounceV(b); b.sq = 1; } } }, 1000 / 60);
+menu(); hud(); fit(); requestAnimationFrame(frame);
+
+// for the check tool (tools/lick-split-check.mjs): read the state, start at a pond, run steps without a screen
+window.LickSplit = { S, input, LEVELS, SIZES, step, startGame, STEP };
+})();
+</script>
+</body>
+</html>

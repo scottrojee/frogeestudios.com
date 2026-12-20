@@ -109,7 +109,11 @@ for (const [ename, launch] of engines) {
       const tiles = await page.locator('.games .game').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
       const spots = [['under the tiles', g2.x + 200, g2.y + g2.height + 30], ['left of the tiles', g2.x - 40, g2.y + 150]];
       if (tiles[1] && tiles[1].l - tiles[0].r >= 12 && Math.abs(tiles[1].t - tiles[0].t) < 40) spots.push(['between the tiles', (tiles[0].r + tiles[1].l) / 2, tiles[0].t + 150]);
-      for (const [name, x, y] of spots) {
+      for (const [name, x, y0] of spots) {
+        // with two rows of tiles the list is taller than the window: bring the spot into view before pressing it
+        const vh = page.viewportSize().height; let y = y0;
+        if (y > vh - 20 || y < 20) { const before = await page.evaluate(() => scrollY); await page.evaluate(d => scrollBy(0, d), y - vh / 2); await page.waitForTimeout(300); y -= (await page.evaluate(() => scrollY)) - before; }
+        check('the spot ' + name + ' is on the pond', await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !e.closest('.game, a, button, h1, h2, h3, p'); }, [x, y]), 'at ' + Math.round(x) + ', ' + Math.round(y));
         await page.evaluate(() => getSelection().removeAllRanges());
         await page.mouse.dblclick(x, y); await page.waitForTimeout(100);
         const sel = await page.evaluate(() => { const s = getSelection(); return s.isCollapsed ? '' : 'selected: "' + s.toString().slice(0, 40) + '" (' + s.rangeCount + ' range)'; });
