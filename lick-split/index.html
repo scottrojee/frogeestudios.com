@@ -42,9 +42,17 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .home,.round{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);padding:0;text-decoration:none}
 .home svg{width:34px;height:34px;display:block} .round svg{width:24px;height:24px;display:block}
 .round[aria-pressed="false"] .waves{display:none}
-.hud{order:5;flex-basis:100%;display:flex;align-items:center;gap:8px}
+.round .slash{display:none} .round[aria-pressed="false"] .slash{display:block}
+.round .ico-play{display:none} .round.on .ico-play{display:block} .round.on .ico-pause{display:none}
+.round:disabled{opacity:.4;box-shadow:0 2px 0 var(--line);transform:translateY(2px);cursor:default}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{text-decoration:none;color:inherit}
+.hud{order:5;flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .chip{display:inline-flex;align-items:center;font-family:var(--display);font-size:16px;line-height:1;background:var(--surface);border:3px solid var(--line);border-radius:999px;padding:7px 12px 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.chip.lives{color:var(--tongue);letter-spacing:2px;-webkit-text-stroke:1px var(--line)}
+.chip.lives{color:var(--tongue);letter-spacing:2px;-webkit-text-stroke:1px var(--line);font-size:20px;padding:4px 12px 5px}
+.chip.lives .gone{color:transparent;-webkit-text-stroke:1.5px rgba(22,48,43,.4)}
+.chip small{font:800 11px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+@media (max-width:420px){ .chip small{display:none} }
 .chip.mult{background:var(--sun)} .chip.mode{background:var(--tongue)}
 @media (min-width:760px){ .hud{order:0;flex-basis:auto;margin-right:4px} h1{margin-right:auto} }
 
@@ -66,29 +74,72 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .touch .pad .key{pointer-events:auto}
 }
 
-.veil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:rgba(17,69,64,.45)}
-.panel{width:min(100%,440px);max-height:100%;overflow:auto;background:var(--surface);border:3px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);padding:20px 22px 22px;text-align:center}
+/* a panel lies on a wash of pond water (not a dark veil: the pond stays bright), with a strip of water along its foot */
+.veil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:rgba(189,234,226,.62)}
+.paneled .pad{visibility:hidden}
+.panel{position:relative;width:min(100%,440px);max-height:100%;overflow:auto;background:var(--surface);border:3px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);padding:20px 22px 40px;text-align:center}
+.panel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--bg);-webkit-mask:var(--wave) repeat-x 50% 100%/80px 18px;mask:var(--wave) repeat-x 50% 100%/80px 18px}
+.panel .art{display:block;height:96px;width:auto;max-width:100%;margin:0 auto 8px}
+#pEnd .art{display:none;height:84px}
+#pEnd[data-end="bug"] .art.bug,#pEnd[data-end="dark"] .art.dark,#pEnd[data-end="won"] .art.won{display:block}
+#endTitle{display:inline-block;padding:0 8px}
+#pEnd[data-end="won"] #endTitle{font-size:38px;background:linear-gradient(transparent 62%,var(--sun) 62%)}
+#pEnd[data-end="bug"] #endTitle,#pEnd[data-end="dark"] #endTitle{background:linear-gradient(transparent 80%,var(--tongue) 80% 97%,transparent 97%);padding-bottom:3px}
+.panel .score{font-family:var(--display);font-weight:400;font-size:46px;line-height:1;color:var(--fg);margin:8px 0 8px;font-variant-numeric:tabular-nums}
+.panel .score .lab{display:block;font:800 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.chip.best{background:var(--sun);transform:rotate(-4deg);box-shadow:0 3px 0 var(--line);font-size:18px;color:var(--fg)}
+.treats{list-style:none;margin:0 0 6px;padding:0;text-align:left;font-size:14px;line-height:1.3;font-weight:700;color:var(--muted);display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.treats b{display:block;color:var(--fg);font-weight:900}
+.touch .nokeys{display:none}
 .panel p{font-weight:700;color:var(--muted)}
 .panel .big{font-family:var(--display);font-size:22px;color:var(--fg)}
 .panel .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
 .panel .keys{font-size:15px}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* these two come last so they win over the panel rules above */
+@media (orientation:landscape) and (max-height:540px){
+  /* little height here: the panel centres on the field, drops its picture and tightens up */
+  .touch .veil{padding:8px 130px 8px 190px}
+  .panel{width:min(100%,500px);padding:10px 16px 26px;border-radius:20px;box-shadow:0 5px 0 var(--line)}
+  .panel .art,#pEnd[data-end] .art{display:none!important}
+  #endText,#endNote{display:none}
+  h2{font-size:24px;margin-bottom:4px} #pEnd[data-end="won"] #endTitle{font-size:26px}
+  .panel p{font-size:14px;line-height:1.3;margin-bottom:.35em}
+  .panel .big{font-size:18px} .panel .score{font-size:28px;margin:2px 0 4px} .panel .score .lab{display:inline;margin-right:8px}
+  .panel .acts{margin-top:8px;gap:8px 10px} .panel .btn{min-height:44px;font-size:16px;padding:0 16px}
+  .treats{font-size:12px;gap:2px 14px;grid-template-columns:1fr 1fr 1fr} .panel .keys{font-size:13px}
+}
+/* a phone held upright: the field sits low, next to the thumbs, and a panel hangs in the water above it so the
+   frog and the bank stay in view */
+@media (orientation:portrait) and (max-width:600px){
+  .stage{place-items:end center;position:relative;z-index:1}
+  .veil{place-items:start center;padding-top:14px}
+  .panel{padding:14px 18px 34px}
+  .panel .art{height:64px;margin-bottom:6px} #pEnd .art{height:60px}
+  .panel p{font-size:15px;line-height:1.35;margin-bottom:.5em} .panel .keys{font-size:14px}
+  .panel .acts{margin-top:10px;gap:10px} .panel .score{font-size:40px;margin:4px 0 6px}
+  main::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 84% 14%,transparent 15px,rgba(255,255,255,.8) 15px 18px,transparent 19px),radial-gradient(circle at 72% 24%,transparent 5px,rgba(255,255,255,.8) 5px 8px,transparent 9px),radial-gradient(circle at 12% 9%,transparent 9px,rgba(255,255,255,.7) 9px 12px,transparent 13px)}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="frogFace" viewBox="0 0 64 64"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.200" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="frogSleep" viewBox="0 0 64 64"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><path d="M13 19q6 5 12 0M39 19q6 5 12 0" stroke="#16302b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M24 44q8 5 16 0" stroke="#16302b" stroke-width="3.200" fill="none" stroke-linecap="round"/></symbol>
+</defs></svg>
 <header class="sky">
   <div class="top">
     <a class="home" href="/" aria-label="Frogee Studios: all the games" title="All the games"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></a>
     <h1>Lick Split</h1>
     <div class="hud" aria-live="off">
       <span class="chip" id="hLevel">Pond 1</span>
-      <span class="chip" id="hScore">0</span>
-      <span class="chip lives" id="hLives" aria-label="3 lives">&hearts;&hearts;&hearts;</span>
+      <span class="chip"><small>Score</small><span id="hScore">0</span></span>
+      <span class="chip lives" id="hLives" aria-label="3 lives"><span id="hFull">&hearts;&hearts;&hearts;</span><span class="gone" id="hGone"></span></span>
       <span class="chip mult" id="hMult" hidden>x2</span>
       <span class="chip mode" id="hMode" hidden></span>
     </div>
-    <button class="round" id="snd" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#16302b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="#16302b"/><g class="waves"><path d="M15.500 9.500a3.500 3.500 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g></svg></button>
-    <button class="round" id="pause" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="#16302b" aria-hidden="true"><rect x="6" y="5" width="4.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500"/></svg></button>
+    <button class="round" id="snd" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#16302b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="#16302b"/><g class="waves"><path d="M15.500 9.500a3.500 3.500 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g><path class="slash" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button class="round" id="pause" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="#16302b" aria-hidden="true"><g class="ico-pause"><rect x="6" y="5" width="4.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500"/></g><path class="ico-play" d="M8 5.500v13a1 1 0 0 0 1.500.900l10.500-6.500a1 1 0 0 0 0-1.700L9.500 4.600A1 1 0 0 0 8 5.500z"/></svg></button>
   </div>
 </header>
 
@@ -103,16 +154,40 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
   <div class="veil" id="veil">
     <div class="panel" id="pStart">
-      <h2>Lick Split</h2>
-      <p>Lick a puffbug and it splits in two. Keep licking until they are small enough to eat. Do not let one land on you, and clear the pond before the light runs out.</p>
-      <p class="keys" id="keys">Move: arrow keys or A and D. Lick: space bar.</p>
+      <h2 class="sr">Lick Split</h2>
+      <svg class="art" viewBox="0 0 200 96" aria-hidden="true">
+        <use href="#frogFace" x="14" y="30" width="64" height="64"/>
+        <path d="M46 77Q96 66 142 38" fill="none" stroke="#16302b" stroke-width="11" stroke-linecap="round"/>
+        <path d="M46 77Q96 66 142 38" fill="none" stroke="#ff6f9c" stroke-width="5.500" stroke-linecap="round"/>
+        <g stroke="#16302b" stroke-width="3" stroke-linecap="round">
+          <ellipse cx="146" cy="10" rx="11" ry="6" fill="#fff" transform="rotate(-28 146 10)"/><ellipse cx="172" cy="10" rx="11" ry="6" fill="#fff" transform="rotate(28 172 10)"/>
+          <circle cx="159" cy="30" r="20" fill="#b98cf0"/><circle cx="152" cy="27" r="5" fill="#fff"/><circle cx="166" cy="27" r="5" fill="#fff"/>
+          <path d="M146 19l9 4M172 19l-9 4M154 41q5-4 10 0" fill="none"/>
+        </g>
+        <circle cx="153" cy="28" r="2.200" fill="#16302b"/><circle cx="165" cy="28" r="2.200" fill="#16302b"/>
+      </svg>
+      <p>Lick a puffbug to split it in two. Lick the small ones to eat them.</p>
+      <p>Do not let one land on you. Clear the pond before the light runs out.</p>
+      <p class="keys" id="keys">Move: arrow keys or A and D. Lick: space bar. Pause: P.</p>
       <noscript><p class="big">This game needs JavaScript, and it is switched off in this browser.</p></noscript>
-      <p class="big" id="bestLine" hidden></p>
-      <div class="acts"><button class="btn" id="play" type="button">Play</button><button class="btn plain" id="cont" type="button" hidden>Start at pond 2</button></div>
+      <p><span class="chip" id="bestLine" hidden></span></p>
+      <div class="acts"><button class="btn" id="cont" type="button" hidden>Carry on at pond 2</button><button class="btn" id="play" type="button">Play</button></div>
     </div>
     <div class="panel" id="pPause" hidden>
+      <svg class="art" viewBox="0 0 150 80" aria-hidden="true" style="height:76px">
+        <use href="#frogSleep" x="30" y="14" width="64" height="64"/>
+        <g font-family="Bagel Fat One,Arial Rounded MT Bold,sans-serif" fill="#35524c"><text x="98" y="40" font-size="14">z</text><text x="110" y="28" font-size="18">z</text><text x="124" y="16" font-size="22">z</text></g>
+      </svg>
       <h2>Paused</h2>
-      <div class="acts"><button class="btn" id="resume" type="button">Carry on</button></div>
+      <ul class="treats" aria-label="What the treats do">
+        <li><b>Sticky tongue</b>stays up where it lands for a moment.</li>
+        <li><b>Two tongues</b>two licks out at once.</li>
+        <li><b>Cold snap</b>the puffbugs slow down.</li>
+        <li><b>Leaf hat</b>saves you from one landing.</li>
+        <li><b>More light</b>adds twelve seconds.</li>
+      </ul>
+      <div class="acts"><button class="btn" id="resume" type="button">Carry on</button><button class="btn plain" id="restart" type="button">Start this pond again</button><a class="btn plain" href="/">All the games</a></div>
+      <p class="keys nokeys" style="margin:12px 0 0">P or Esc carries on. Starting the pond again starts the score at 0.</p>
     </div>
     <div class="panel" id="pBroke" hidden>
       <h2>Something went wrong</h2>
@@ -120,10 +195,34 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <div class="acts"><button class="btn" id="reload" type="button">Load again</button></div>
     </div>
     <div class="panel" id="pEnd" hidden>
-      <h2 id="endTitle">Squashed</h2>
+      <svg class="art bug" viewBox="0 0 120 72" aria-hidden="true">
+        <g stroke="#16302b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="40" cy="54" rx="10" ry="6" fill="#43c463"/><ellipse cx="80" cy="54" rx="10" ry="6" fill="#43c463"/><ellipse cx="60" cy="61" rx="40" ry="9" fill="#43c463"/>
+          <path d="M36 51l8 6M44 51l-8 6M76 51l8 6M84 51l-8 6" fill="none" stroke-width="2.500"/>
+          <ellipse cx="46" cy="14" rx="10" ry="5" fill="#fff" transform="rotate(-28 46 14)"/><ellipse cx="74" cy="14" rx="10" ry="5" fill="#fff" transform="rotate(28 74 14)"/>
+          <circle cx="60" cy="34" r="18" fill="#ff8a5c"/><circle cx="54" cy="31" r="4.500" fill="#fff"/><circle cx="66" cy="31" r="4.500" fill="#fff"/><path d="M55 41q5 4 10 0" fill="none"/>
+          <path d="M12 40l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1zM106 36l2 4 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffd23f" stroke-width="2.500"/>
+        </g>
+        <circle cx="54.500" cy="32.500" r="2" fill="#16302b"/><circle cx="66.500" cy="32.500" r="2" fill="#16302b"/>
+      </svg>
+      <svg class="art dark" viewBox="0 0 120 72" aria-hidden="true">
+        <rect x="6" y="4" width="108" height="64" rx="16" fill="#2b2a5c" stroke="#16302b" stroke-width="3"/>
+        <path d="M94 16a10 10 0 1 0 8 14a8 8 0 0 1-8-14z" fill="#fffaea"/>
+        <circle cx="48" cy="44" r="9" fill="#fff"/><circle cx="72" cy="44" r="9" fill="#fff"/><circle cx="51.500" cy="45" r="4" fill="#16302b"/><circle cx="75.500" cy="45" r="4" fill="#16302b"/>
+        <circle cx="22" cy="22" r="1.800" fill="#fff3a0"/><circle cx="34" cy="56" r="1.500" fill="#fff3a0"/><circle cx="96" cy="52" r="1.800" fill="#fff3a0"/>
+      </svg>
+      <svg class="art won" viewBox="0 0 120 72" aria-hidden="true">
+        <circle cx="60" cy="36" r="32" fill="#ffd23f" stroke="#16302b" stroke-width="3"/>
+        <use href="#frogSleep" x="22" y="12" width="76" height="60"/>
+        <g stroke="#16302b" stroke-width="2"><circle cx="12" cy="18" r="5" fill="#8fe0f2"/><circle cx="106" cy="14" r="5" fill="#ff8a5c"/><circle cx="16" cy="54" r="4" fill="#b98cf0"/><circle cx="108" cy="50" r="4" fill="#8fe0f2"/><circle cx="26" cy="6" r="3.500" fill="#ff6f9c"/><circle cx="94" cy="64" r="3.500" fill="#ffd23f"/></g>
+      </svg>
+      <div><h2 id="endTitle">Squashed</h2></div>
       <p id="endText"></p>
-      <p class="big" id="endScore"></p>
-      <div class="acts"><button class="btn" id="again" type="button">Play again</button><button class="btn plain" id="retry" type="button" hidden>Start at pond 2</button></div>
+      <p class="score"><span class="lab">Score</span><span id="endScore"></span></p>
+      <p id="endBest"></p>
+      <p><span class="chip best" id="endNew" hidden>New best!</span></p>
+      <div class="acts"><button class="btn" id="retry" type="button" hidden>Try pond 2 again</button><button class="btn" id="again" type="button">Play again</button><button class="btn plain" id="far" type="button" hidden>Go to pond 2</button><a class="btn plain" href="/">All the games</a></div>
+      <p class="keys" id="endNote" style="margin:12px 0 0" hidden>The score starts again at 0 each time.</p>
     </div>
   </div>
 </main>
@@ -215,7 +314,7 @@ const sfx = {
 const S = {
   phase: 'menu', phaseT: 0, paused: false, god: false,
   level: 1, score: 0, lives: 3, combo: 0, time: 0, mode: '', leaf: false, chill: 0, safe: 0,
-  fx: W / 2, fdir: 0, hop: 0, lickT: 0, cool: 0,
+  fx: W / 2, fdir: 0, hop: 0, lickT: 0, cool: 0, hold: 0, note: '',
   bugs: [], logs: [], tongues: [], treats: [], parts: [], floats: [], clock: 0, bonus: 0, why: '',
 };
 const input = { left: false, right: false, lick: false, tap: false };
@@ -227,7 +326,9 @@ const driftV = (s, k) => SIZES[s].vx * (k ? SKIM.vx : 1);
 function bug(s, x, y, dir, k, vy = 0) { return { s, k: k ? 1 : 0, r: SIZES[s].r, x, y, vx: dir * driftV(s, k), vy, sq: 0, flap: rnd(0, 6) }; }
 
 function startGame(level) {
-  S.level = clamp(level | 0, 1, LEVELS.length); S.score = 0; S.lives = 3; S.combo = 0; S.mode = ''; S.leaf = false;
+  S.level = clamp(level | 0, 1, LEVELS.length); S.score = 0; S.lives = 3; S.combo = 0; S.mode = ''; S.leaf = false; S.paused = false; S.hold = 0;
+  // the first pond of a first visit repeats the controls where the player is looking
+  S.note = S.level === 1 && save.far < 2 ? (document.body.classList.contains('touch') ? 'Arrows move. Pink button licks.' : 'Arrow keys move. Space licks.') : '';
   loadLevel(); showPanel(null); audio();
 }
 function loadLevel() {
@@ -283,15 +384,16 @@ function step(dt) {
   for (const f of S.floats) f.t += dt;
   S.floats = S.floats.filter(f => f.t < 1.1);
   if (S.phase === 'menu' || S.phase === 'over' || S.phase === 'won') return;
+  if (S.hold > 0) { S.hold -= dt; input.tap = false; return; }                // a breath after "Carry on" before anything moves
   if (S.phase === 'ready') { S.phaseT -= dt; if (S.phaseT <= 0) S.phase = 'play'; return; }
   if (S.phase === 'dead') {
     S.phaseT -= dt;
-    if (S.phaseT <= 0) { S.lives--; S.mode = ''; S.leaf = false; if (S.lives <= 0) endGame(false); else loadLevel(); }
+    if (S.phaseT <= 0) { S.lives--; S.mode = ''; S.leaf = false; if (S.lives <= 0) endGame(false); else { S.note = S.lives === 1 ? 'Last life' : S.lives + ' lives left'; loadLevel(); } }
     return;
   }
   if (S.phase === 'clear') {
     S.phaseT -= dt;
-    if (S.phaseT <= 0) { if (S.level >= LEVELS.length) endGame(true); else { S.level++; if (S.level % 4 === 1 && S.lives < 5) S.lives++; loadLevel(); } }
+    if (S.phaseT <= 0) { if (S.level >= LEVELS.length) endGame(true); else { S.level++; S.note = ''; if (S.level % 4 === 1 && S.lives < 5) { S.lives++; S.note = 'Extra life!'; } loadLevel(); } }
     return;
   }
   // ---- playing
@@ -362,13 +464,20 @@ function step(dt) {
 function endGame(won) {
   S.phase = won ? 'won' : 'over';
   sync(); const best = S.score > save.best; if (best) { save.best = S.score; store(); }
-  if (won) sfx.clear(); else sfx.over();
+  if (won) { sfx.clear(); if (!calm) for (let i = 0; i < 6; i++) burst(rnd(120, 680), rnd(90, 320), BUG_COL[1 + i % 4], 12, 220); } else sfx.over();
+  $('pEnd').dataset.end = won ? 'won' : S.why === 'dark' ? 'dark' : 'bug';
   $('endTitle').textContent = won ? 'Full frog' : (S.why === 'dark' ? 'Too dark to see' : 'Squashed');
   $('endText').textContent = won ? 'All twelve ponds are clear and there is not a puffbug left in the sky.'
     : (S.why === 'dark' ? 'The light ran out on pond ' + S.level + ' of ' + LEVELS.length + '.' : 'A puffbug landed on you on pond ' + S.level + ' of ' + LEVELS.length + '.');
-  $('endScore').textContent = 'Score ' + S.score.toLocaleString('en-US') + (best ? '. Your best yet!' : '. Best ' + save.best.toLocaleString('en-US'));
-  $('retry').hidden = won || S.level < 2; $('retry').textContent = 'Start at pond ' + S.level;
-  say($('endTitle').textContent + '. ' + $('endText').textContent + ' ' + $('endScore').textContent);
+  $('endScore').textContent = S.score.toLocaleString('en-US');
+  $('endNew').hidden = !best; $('endBest').hidden = best || !save.best; $('endBest').textContent = 'Best ' + save.best.toLocaleString('en-US');
+  // after a loss the main button is the pond the player was on; pond 1 and the furthest pond reached are offered beside it
+  const retry = $('retry'), again = $('again'), far = $('far');
+  retry.hidden = won || S.level < 2; retry.textContent = 'Try pond ' + S.level + ' again';
+  again.textContent = won ? 'Play again' : S.level < 2 ? 'Try again' : 'Start from pond 1'; again.classList.toggle('plain', !retry.hidden);
+  far.hidden = won || save.far <= S.level; far.textContent = 'Go to pond ' + save.far;
+  $('endNote').hidden = retry.hidden && far.hidden;
+  say($('endTitle').textContent + '. ' + $('endText').textContent + ' Score ' + $('endScore').textContent + (best ? '. New best!' : save.best ? '. Best ' + save.best.toLocaleString('en-US') + '.' : '.'));
   showPanel('pEnd'); hud();
 }
 
@@ -378,6 +487,20 @@ let scale = 1;
 // a visitor who asked their device for less motion gets steady pictures where the game would flash
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const blink = hz => !calm && Math.floor(S.clock * hz) % 2 === 1;
+const FONT = '"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",sans-serif';
+let fieldW = W;                                 // how wide the field is on the screen, in CSS px (set by fit)
+// the words between ponds, on a cream plate like the chips in the top strip. On a small field everything is a size up.
+function banner(title, sub, note, fill = SUN) {
+  const k = fieldW < 480 ? 1.25 : 1, ts = 56 * k, ss = 30 * k, ns = 24 * k;
+  g.font = `400 ${ts}px ${FONT}`; let w = g.measureText(title).width;
+  g.font = `400 ${ss}px ${FONT}`; w = Math.max(w, g.measureText(sub).width);
+  if (note) { g.font = `400 ${ns}px ${FONT}`; w = Math.max(w, g.measureText(note).width); }
+  w = Math.min(W - 40, w + 90); const h = (note ? 176 : 136) * k, x = W / 2 - w / 2, y = 132;
+  rrect(x, y + 8, w, h, 30); g.fillStyle = LINE; g.fill(); rrect(x, y, w, h, 30); fillStroke(CREAM, 4);
+  label(title, W / 2, y + 50 * k, ts, fill);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = LINE; g.font = `400 ${ss}px ${FONT}`; g.fillText(sub, W / 2, y + 102 * k);
+  if (note) { g.fillStyle = '#b3285f'; g.font = `400 ${ns}px ${FONT}`; g.fillText(note, W / 2, y + 142 * k); }
+}
 function ell(x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.2832); }
 function fillStroke(fill, lw = 3) { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = LINE; g.stroke(); }
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -456,12 +579,15 @@ function drawTongue(t) {
   else { ell(t.x, t.top + 8, 8, 8); fillStroke(PINK, 3); }
 }
 function drawFrog() {
-  const dead = S.phase === 'dead', licking = S.lickT > 0 && !dead;
+  // when the game is over the frog shows how it ended: flat under a puffbug, or fat and full
+  const flat = S.phase === 'over' && S.why === 'bug', full = S.phase === 'won';
+  const dead = S.phase === 'dead' || flat, licking = S.lickT > 0 && !dead;
   let y = FLOOR, rot = 0;
-  if (dead) { const u = 1 - S.phaseT / 1.3; y = FLOOR - Math.sin(Math.min(1, u * 1.6) * 3.1416) * 90; rot = Math.min(1, u * 2) * 3.1416; }
+  if (S.phase === 'dead') { const u = 1 - S.phaseT / 1.3; y = FLOOR - Math.sin(Math.min(1, u * 1.6) * 3.1416) * 90; rot = Math.min(1, u * 2) * 3.1416; }
   const bob = S.fdir && !dead ? -Math.abs(Math.sin(S.hop * 14)) * 7 : 0;
   if (S.safe > 0 && blink(14)) return;
-  g.save(); g.translate(S.fx, y); 
+  g.save(); g.translate(S.fx, y);
+  if (flat) g.scale(1.35, 0.38); else if (full) g.scale(1.4, 1.15);
   if (!dead) { ell(0, 0, 26, 5); g.fillStyle = 'rgba(22,48,43,.22)'; g.fill(); }
   g.translate(0, -22); g.rotate(rot); g.translate(0, 22 + bob);
   const shapes = () => { ell(-17, -5, 10, 6); g.fill(); g.stroke(); ell(17, -5, 10, 6); g.fill(); g.stroke(); ell(0, -20, 24, 19); g.fill(); g.stroke(); ell(-12, -38, 10, 10); g.fill(); g.stroke(); ell(12, -38, 10, 10); g.fill(); g.stroke(); };
@@ -508,9 +634,14 @@ function draw() {
   if (S.chill > 0) { g.fillStyle = 'rgba(170,215,255,.16)'; g.fillRect(0, 0, W, FLOOR); }
   for (const f of S.floats) { g.globalAlpha = clamp(2.2 - f.t * 2, 0, 1); label(f.text, f.x, f.y - f.t * 46, f.text.length > 5 ? 24 : 22, f.text.length > 5 ? SUN : CREAM); }
   g.globalAlpha = 1;
-  if (S.phase === 'ready') { label('Pond ' + S.level, W / 2, 210, 60, SUN); label(LEVELS[S.level - 1].name, W / 2, 268, 30); }
-  else if (S.phase === 'clear') { label('Pond clear!', W / 2, 210, 60, SUN); label('Light left: +' + S.bonus, W / 2, 268, 30); }
+  if (S.phase === 'over' && S.why === 'dark') {            // the light ran out: night, and two eyes in it
+    g.fillStyle = 'rgba(24,26,60,.66)'; g.fillRect(0, 0, W, H);
+    for (const sgn of [-1, 1]) { ell(S.fx + sgn * 12, FLOOR - 38, 7.5, 7.5); g.fillStyle = '#fff'; g.fill(); ell(S.fx + sgn * 12 + 2, FLOOR - 37, 3.5, 3.5); g.fillStyle = LINE; g.fill(); }
+  }
+  if (S.phase === 'ready') { g.globalAlpha = clamp(S.phaseT / 0.3, 0, 1); banner('Pond ' + S.level, LEVELS[S.level - 1].name, S.note); g.globalAlpha = 1; }   // fades so the bugs are seen before they move
+  else if (S.phase === 'clear') banner('Pond clear!', 'Light left: +' + S.bonus, '');
   else if (S.phase === 'dead') label(S.why === 'dark' ? 'Too dark!' : 'Squashed!', W / 2, 220, 54, PINK);
+  else if (S.hold > 0) label('Ready', W / 2, 220, 54, SUN);
 }
 
 // ---------------------------------------------------------------- the page around the field
@@ -521,25 +652,41 @@ function setText(id, v) { if (hudLast[id] !== v) { hudLast[id] = v; $(id).textCo
 function hud() {
   setText('hLevel', 'Pond ' + S.level + ' of ' + LEVELS.length); setText('hScore', S.score.toLocaleString('en-US'));
   const n = Math.max(0, S.lives - (S.phase === 'dead' ? 1 : 0));
-  if (hudLast.lives !== n) { hudLast.lives = n; $('hLives').textContent = n ? '\u2665'.repeat(n) : '\u2013'; $('hLives').setAttribute('aria-label', n + (n === 1 ? ' life' : ' lives')); }
+  if (hudLast.lives !== n) { hudLast.lives = n; $('hFull').textContent = '\u2665'.repeat(n); $('hGone').textContent = '\u2665'.repeat(Math.max(0, 3 - n)); $('hLives').setAttribute('aria-label', n + (n === 1 ? ' life' : ' lives')); }
   const m = mult(); $('hMult').hidden = m < 2; setText('hMult', 'x' + m);
   const mode = S.mode === 'sticky' ? 'Sticky' : S.mode === 'twin' ? 'Two tongues' : ''; $('hMode').hidden = !mode; setText('hMode', mode);
 }
 function say(text) { $('say').textContent = text; }
 function showPanel(id) {
   for (const p of ['pStart', 'pPause', 'pEnd', 'pBroke']) $(p).hidden = p !== id;
-  $('veil').hidden = !id;
-  if (id) { const b = $(id).querySelector('button:not([hidden])'); if (b) b.focus({ preventScroll: true }); }
+  $('veil').hidden = !id; document.body.classList.toggle('paneled', !!id);   // the touch buttons step aside for a panel
+  // the pause button only looks pressable when it does something, and shows "carry on" while the game is paused
+  const pb = $('pause'), paused = id === 'pPause';
+  pb.disabled = !!id && !paused; pb.classList.toggle('on', paused); pb.setAttribute('aria-label', paused ? 'Carry on' : 'Pause'); pb.title = paused ? 'Carry on (P)' : 'Pause (P)';
+  if (!id) return;
+  const focus = () => { const b = firstButton(id); if (b) b.focus({ preventScroll: true }); };
+  if (id !== 'pEnd') return focus();
+  // The end panel arrives while the player may still be hammering the lick key or the mouse. Its buttons wake up
+  // a moment later, so a stray press cannot throw the score away unread.
+  const bs = [...$(id).querySelectorAll('button')]; for (const b of bs) b.disabled = true;
+  setTimeout(() => { for (const b of bs) b.disabled = false; if (!$(id).hidden) focus(); }, END_GUARD);
 }
+const END_GUARD = 700;
+const PANELS = ['pStart', 'pPause', 'pEnd', 'pBroke'];
+function firstButton(id) { return $(id).querySelector('button:not([hidden]):not(:disabled)'); }
 function menu() {
   $('bestLine').hidden = !save.best; $('bestLine').textContent = 'Best score ' + save.best.toLocaleString('en-US');
-  $('cont').hidden = save.far < 2; $('cont').textContent = 'Start at pond ' + save.far;
+  // a returning player's main button is the furthest pond they reached; pond 1 sits beside it
+  const back = save.far >= 2;
+  $('cont').hidden = !back; $('cont').textContent = 'Carry on at pond ' + save.far;
+  $('play').textContent = back ? 'Start from pond 1' : 'Play'; $('play').classList.toggle('plain', back);
 }
 function setPaused(on) {
   if (broke) return;
   if (on && !(S.phase === 'ready' || S.phase === 'play' || S.phase === 'dead' || S.phase === 'clear')) return;
   if (on === S.paused) return;
   S.paused = on; input.left = input.right = input.lick = input.tap = false;
+  if (on) $('restart').textContent = 'Start pond ' + S.level + ' again'; else if (S.phase === 'play') S.hold = 0.8;
   showPanel(on ? 'pPause' : null); if (on) say('Paused.');
 }
 function fit() {
@@ -547,7 +694,8 @@ function fit() {
   const aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 12;
   const k = Math.max(0.2, Math.min(aw / W, ah / H, 1.5)), w = Math.floor(W * k), h = Math.floor(H * k), dpr = Math.min(3, window.devicePixelRatio || 1);
   $('field').style.width = (w + 6) + 'px'; $('field').style.height = (h + 6) + 'px';
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / W;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / W; fieldW = w;
+  document.querySelector('.top').style.maxWidth = Math.max(720, w + 6) + 'px';      // the strip lines up with the field's edges
   if (!broke) try { draw(); } catch (e) { fail(e); }
 }
 function touchMode() {
@@ -560,8 +708,13 @@ const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;      // a browser shortcut (bookmark, select all, close tab): not ours
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (!e.repeat) setPaused(!S.paused); return; }
+  if (!$('veil').hidden) {                            // a panel is open: leave space and arrows to its buttons
+    // if nothing at all has the focus (a click on the water took it), Enter or space still presses the panel's main button
+    const el = document.activeElement;
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && (!el || el === document.body)) { const id = PANELS.find(p => !$(p).hidden), b = id && firstButton(id); if (b) { e.preventDefault(); b.click(); } }
+    return;
+  }
   const k = KEYS[e.key]; if (!k) return;
-  if (!$('veil').hidden) return;                      // a panel is open: leave space and arrows to its buttons
   e.preventDefault(); if (k === 'lick' && !e.repeat) input.tap = true; input[k] = true;
 });
 // letting go of a game key must never press whichever top button was last clicked (a button fires on space coming up)
@@ -587,6 +740,8 @@ $('play').addEventListener('click', () => startGame(1));
 $('cont').addEventListener('click', () => startGame(save.far));
 $('again').addEventListener('click', () => startGame(1));
 $('retry').addEventListener('click', () => startGame(S.level));
+$('far').addEventListener('click', () => startGame(save.far));
+$('restart').addEventListener('click', () => startGame(S.level));
 $('resume').addEventListener('click', () => setPaused(false));
 $('reload').addEventListener('click', () => location.reload());
 $('pause').addEventListener('click', () => setPaused(!S.paused));
@@ -615,7 +770,7 @@ function frame(now) {
 // a few bugs drift behind the start panel so the first screen shows what the game is
 S.bugs = [bug(4, 170, 200, 1, 0), bug(3, 560, 300, -1, 0), bug(2, 380, 380, 1, 1)];
 const idle = setInterval(() => { if (S.phase !== 'menu') return clearInterval(idle); if (S.paused) return; for (const b of S.bugs) { const k = 1 / 60; b.vy += G * k; b.x += b.vx * k; b.y += b.vy * k; b.flap += k * 22; b.sq = Math.max(0, b.sq - k * 5); if (b.x < b.r) b.vx = Math.abs(b.vx); if (b.x > W - b.r) b.vx = -Math.abs(b.vx); if (b.y + b.r > FLOOR) { b.y = FLOOR - b.r; b.vy = -bounceV(b); b.sq = 1; } } }, 1000 / 60);
-menu(); hud(); fit(); requestAnimationFrame(frame);
+menu(); hud(); showPanel('pStart'); fit(); requestAnimationFrame(frame);
 
 // for the check tool (tools/lick-split-check.mjs): read the state, start at a pond, run steps without a screen
 window.LickSplit = { S, input, LEVELS, SIZES, step, startGame, STEP, calm };
