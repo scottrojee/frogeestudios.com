@@ -6,6 +6,8 @@
 <title>Lick Split</title>
 <meta name="description" content="Lick Split: a frog, a long tongue and a sky full of bouncing puffbugs. Every lick splits one in two. Clear twelve ponds. A small browser game from Frogee Studios.">
 <meta name="theme-color" content="#fff3c7">
+<!-- This page needs nothing from any other site and sends nothing anywhere: the browser is told to hold it to that. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -70,6 +72,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .panel .big{font-family:var(--display);font-size:22px;color:var(--fg)}
 .panel .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
 .panel .keys{font-size:15px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
@@ -90,7 +93,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </header>
 
 <main id="main">
-  <div class="stage" id="stage"><div class="field" id="field"><canvas id="c" width="800" height="600" aria-label="The pond: a frog on the bank and bouncing puffbugs"></canvas></div></div>
+  <div class="stage" id="stage"><div class="field" id="field"><canvas id="c" width="800" height="600" role="img" aria-label="The pond: a frog on the bank and bouncing puffbugs"></canvas></div></div>
+  <p class="sr" id="say" aria-live="polite"></p>
   <div class="pad" id="pad">
     <button class="key" id="bl" type="button" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#16302b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="key" id="br" type="button" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="#16302b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -102,12 +106,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <h2>Lick Split</h2>
       <p>Lick a puffbug and it splits in two. Keep licking until they are small enough to eat. Do not let one land on you, and clear the pond before the light runs out.</p>
       <p class="keys" id="keys">Move: arrow keys or A and D. Lick: space bar.</p>
+      <noscript><p class="big">This game needs JavaScript, and it is switched off in this browser.</p></noscript>
       <p class="big" id="bestLine" hidden></p>
       <div class="acts"><button class="btn" id="play" type="button">Play</button><button class="btn plain" id="cont" type="button" hidden>Start at pond 2</button></div>
     </div>
     <div class="panel" id="pPause" hidden>
       <h2>Paused</h2>
       <div class="acts"><button class="btn" id="resume" type="button">Carry on</button></div>
+    </div>
+    <div class="panel" id="pBroke" hidden>
+      <h2>Something went wrong</h2>
+      <p>The game hit a problem and had to stop. Loading the page again starts it fresh. Your best score is kept.</p>
+      <div class="acts"><button class="btn" id="reload" type="button">Load again</button></div>
     </div>
     <div class="panel" id="pEnd" hidden>
       <h2 id="endTitle">Squashed</h2>
@@ -156,19 +166,34 @@ const BUG_COL = [null, '#8fe0f2', '#ffd23f', '#ff8a5c', '#b98cf0'], SKIM_COL = '
 const SAVE_KEY = 'frogee.licksplit';
 
 // ---------------------------------------------------------------- save (best score, furthest pond, sound on or off)
-let save = { best: 0, far: 1, mute: false };
-try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (j && typeof j === 'object') save = { best: Math.max(0, +j.best || 0), far: Math.min(LEVELS.length, Math.max(1, Math.floor(+j.far) || 1)), mute: !!j.mute }; } catch (e) {}
-const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+// Whatever is in storage is treated as untrusted: every field is forced to a whole number in range or dropped.
+// Another tab may have written since this one last looked, so the stored best and furthest pond are folded in
+// before every write and before a game ends: the higher score always survives.
+const SAVE_V = 1, MAX_SCORE = 999999999;
+const whole = (v, lo, hi) => { v = typeof v === 'number' ? Math.floor(v) : NaN; return Number.isFinite(v) && v >= lo ? Math.min(hi, v) : lo; };
+function readSave() {
+  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (j && typeof j === 'object' && !Array.isArray(j)) return { best: whole(j.best, 0, MAX_SCORE), far: whole(j.far, 1, LEVELS.length), mute: j.mute === true }; } catch (e) {}
+  return null;
+}
+let save = readSave() || { best: 0, far: 1, mute: false };
+function sync() { const d = readSave(); if (d) { save.best = Math.max(save.best, d.best); save.far = Math.max(save.far, d.far); } }
+const store = () => { sync(); try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_V, best: save.best, far: save.far, mute: save.mute })); } catch (e) {} };
 
 // ---------------------------------------------------------------- sound, made in code and kept quiet
-let ac = null, master = null;
+// A browser with no sound, or one that refuses to start it, must cost the player nothing but the sound.
+let ac = null, master = null, noSound = false;
 function audio() {
-  if (save.mute) return null;
-  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = 0.13; master.connect(ac.destination); }
-  if (ac.state === 'suspended') ac.resume();
+  if (save.mute || noSound) return null;
+  try {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) { noSound = true; return null; } ac = new A(); master = ac.createGain(); master.gain.value = 0.13; master.connect(ac.destination); }
+    if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) { noSound = true; ac = null; return null; }
   return ac;
 }
 function tone(f0, f1, dur, type = 'sine', vol = 1, delay = 0) {
+  try { toneNow(f0, f1, dur, type, vol, delay); } catch (e) {}
+}
+function toneNow(f0, f1, dur, type, vol, delay) {
   const a = audio(); if (!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
@@ -213,6 +238,7 @@ function loadLevel() {
   S.time = L.t; S.chill = 0; S.safe = 0; S.fx = W / 2; S.fdir = 0; S.lickT = 0; S.cool = 0;
   S.phase = 'ready'; S.phaseT = 1.3;
   if (S.level > save.far) { save.far = S.level; store(); }
+  say('Pond ' + S.level + ' of ' + LEVELS.length + ': ' + L.name + '. ' + S.lives + (S.lives === 1 ? ' life.' : ' lives.'));
   hud();
 }
 function addScore(n, x, y, label) {
@@ -223,7 +249,7 @@ function burst(x, y, col, n, speed) {
 }
 function lose(why) {
   if (S.god) return;
-  S.phase = 'dead'; S.phaseT = 1.3; S.why = why; S.combo = 0; S.tongues = []; sfx.hit(); hud();
+  S.phase = 'dead'; S.phaseT = 1.3; S.why = why; S.combo = 0; S.tongues = []; sfx.hit(); say(why === 'dark' ? 'Too dark.' : 'Squashed.'); hud();
 }
 function ceilingAt(x) { let top = 0; for (const l of S.logs) if (x >= l.x - 2 && x <= l.x + l.w + 2) top = Math.max(top, l.y + l.h); return top; }
 
@@ -327,7 +353,7 @@ function step(dt) {
   }
   if (S.phase !== 'play') return;
   if (!S.bugs.length) {
-    S.phase = 'clear'; S.phaseT = 1.9; S.tongues = []; S.bonus = Math.ceil(S.time) * 5; S.score += S.bonus; sfx.clear(); hud(); return;
+    S.phase = 'clear'; S.phaseT = 1.9; S.tongues = []; S.bonus = Math.ceil(S.time) * 5; S.score += S.bonus; sfx.clear(); say('Pond clear. Score ' + S.score + '.'); hud(); return;
   }
   const before = Math.ceil(S.time); S.time -= dt;
   if (S.time <= 0) { S.time = 0; lose('dark'); }
@@ -335,19 +361,23 @@ function step(dt) {
 }
 function endGame(won) {
   S.phase = won ? 'won' : 'over';
-  const best = S.score > save.best; if (best) { save.best = S.score; store(); }
+  sync(); const best = S.score > save.best; if (best) { save.best = S.score; store(); }
   if (won) sfx.clear(); else sfx.over();
   $('endTitle').textContent = won ? 'Full frog' : (S.why === 'dark' ? 'Too dark to see' : 'Squashed');
   $('endText').textContent = won ? 'All twelve ponds are clear and there is not a puffbug left in the sky.'
     : (S.why === 'dark' ? 'The light ran out on pond ' + S.level + ' of ' + LEVELS.length + '.' : 'A puffbug landed on you on pond ' + S.level + ' of ' + LEVELS.length + '.');
   $('endScore').textContent = 'Score ' + S.score.toLocaleString('en-US') + (best ? '. Your best yet!' : '. Best ' + save.best.toLocaleString('en-US'));
   $('retry').hidden = won || S.level < 2; $('retry').textContent = 'Start at pond ' + S.level;
+  say($('endTitle').textContent + '. ' + $('endText').textContent + ' ' + $('endScore').textContent);
   showPanel('pEnd'); hud();
 }
 
 // ---------------------------------------------------------------- drawing
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 let scale = 1;
+// a visitor who asked their device for less motion gets steady pictures where the game would flash
+const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const blink = hz => !calm && Math.floor(S.clock * hz) % 2 === 1;
 function ell(x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.2832); }
 function fillStroke(fill, lw = 3) { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = LINE; g.stroke(); }
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -385,7 +415,7 @@ function drawBank() {
   // the light that is left: a bar that empties
   const L = LEVELS[S.level - 1], f = clamp(S.time / L.t, 0, 1), bx = 70, bw = W - 110, by = FLOOR + 26;
   rrect(bx, by, bw, 16, 8); fillStroke('#1f6e42', 3);
-  if (f > 0.01) { rrect(bx + 3, by + 3, Math.max(10, (bw - 6) * f), 10, 5); g.fillStyle = S.time < 10 && Math.floor(S.clock * 4) % 2 ? PINK : SUN; g.fill(); }
+  if (f > 0.01) { rrect(bx + 3, by + 3, Math.max(10, (bw - 6) * f), 10, 5); g.fillStyle = S.time < 10 && (calm || blink(4)) ? PINK : SUN; g.fill(); }
   ell(44, by + 8, 13, 13); fillStroke(SUN, 3);
   for (let i = 0; i < 8; i++) { const a = i * 0.785 + S.clock * 0.4; g.beginPath(); g.moveTo(44 + Math.cos(a) * 17, by + 8 + Math.sin(a) * 17); g.lineTo(44 + Math.cos(a) * 22, by + 8 + Math.sin(a) * 22); g.lineWidth = 3; g.strokeStyle = LINE; g.stroke(); }
 }
@@ -422,7 +452,7 @@ function drawTongue(t) {
   const y0 = FLOOR - 32;
   g.lineCap = 'round'; g.beginPath(); g.moveTo(t.x, y0); g.lineTo(t.x, t.top + 7);
   g.lineWidth = 12; g.strokeStyle = LINE; g.stroke(); g.lineWidth = 6; g.strokeStyle = PINK; g.stroke();
-  if (t.stuck > 0) { const blink = t.stuck < 0.7 && Math.floor(S.clock * 12) % 2; ell(t.x, t.top + 5, 15, 7); fillStroke(blink ? CREAM : PINK, 3); }
+  if (t.stuck > 0) { const pale = t.stuck < 0.7 && (calm || blink(12)); ell(t.x, t.top + 5, 15, 7); fillStroke(pale ? CREAM : PINK, 3); }
   else { ell(t.x, t.top + 8, 8, 8); fillStroke(PINK, 3); }
 }
 function drawFrog() {
@@ -430,7 +460,7 @@ function drawFrog() {
   let y = FLOOR, rot = 0;
   if (dead) { const u = 1 - S.phaseT / 1.3; y = FLOOR - Math.sin(Math.min(1, u * 1.6) * 3.1416) * 90; rot = Math.min(1, u * 2) * 3.1416; }
   const bob = S.fdir && !dead ? -Math.abs(Math.sin(S.hop * 14)) * 7 : 0;
-  if (S.safe > 0 && Math.floor(S.clock * 14) % 2) return;
+  if (S.safe > 0 && blink(14)) return;
   g.save(); g.translate(S.fx, y); 
   if (!dead) { ell(0, 0, 26, 5); g.fillStyle = 'rgba(22,48,43,.22)'; g.fill(); }
   g.translate(0, -22); g.rotate(rot); g.translate(0, 22 + bob);
@@ -451,7 +481,8 @@ function drawFrog() {
   g.restore();
 }
 function drawTreat(tr) {
-  if (tr.rest < 2 && Math.floor(S.clock * 8) % 2) return;
+  if (tr.rest < 2 && blink(8)) return;
+  if (calm && tr.rest < 2) g.globalAlpha = 0.5;
   const y = tr.y + Math.sin(S.clock * 5 + tr.x) * 2;
   g.save(); g.translate(tr.x, y); ell(0, 0, 16, 16); fillStroke(CREAM, 3);
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -460,7 +491,7 @@ function drawTreat(tr) {
   else if (tr.type === 'chill') { g.lineWidth = 2.6; g.strokeStyle = '#3a9bd6'; for (let i = 0; i < 3; i++) { const a = i * 1.047; g.beginPath(); g.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); g.lineTo(-Math.cos(a) * 10, -Math.sin(a) * 10); g.stroke(); } }
   else if (tr.type === 'leaf') { g.beginPath(); g.moveTo(-10, 3); g.quadraticCurveTo(0, -13, 10, 1); g.quadraticCurveTo(0, 8, -10, 3); g.closePath(); fillStroke('#7fe08f', 2.2); }
   else { ell(0, 0, 6, 6); fillStroke(SUN, 2.2); g.lineWidth = 2.2; for (let i = 0; i < 8; i++) { const a = i * 0.785; g.beginPath(); g.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); } }
-  g.restore();
+  g.restore(); g.globalAlpha = 1;
 }
 function draw() {
   g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -469,7 +500,8 @@ function draw() {
   drawBank();
   for (const tr of S.treats) drawTreat(tr);
   for (const t of S.tongues) drawTongue(t);
-  drawFrog();
+  if (calm && S.safe > 0) g.globalAlpha = 0.5;
+  drawFrog(); g.globalAlpha = 1;
   for (const b of S.bugs) drawBug(b);
   for (const p of S.parts) { g.globalAlpha = 1 - p.t / p.life; ell(p.x, p.y, p.r, p.r); g.fillStyle = p.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = LINE; g.stroke(); }
   g.globalAlpha = 1;
@@ -483,6 +515,7 @@ function draw() {
 
 // ---------------------------------------------------------------- the page around the field
 const $ = id => document.getElementById(id);
+let broke = false;
 const hudLast = {};
 function setText(id, v) { if (hudLast[id] !== v) { hudLast[id] = v; $(id).textContent = v; } }
 function hud() {
@@ -492,8 +525,9 @@ function hud() {
   const m = mult(); $('hMult').hidden = m < 2; setText('hMult', 'x' + m);
   const mode = S.mode === 'sticky' ? 'Sticky' : S.mode === 'twin' ? 'Two tongues' : ''; $('hMode').hidden = !mode; setText('hMode', mode);
 }
+function say(text) { $('say').textContent = text; }
 function showPanel(id) {
-  for (const p of ['pStart', 'pPause', 'pEnd']) $(p).hidden = p !== id;
+  for (const p of ['pStart', 'pPause', 'pEnd', 'pBroke']) $(p).hidden = p !== id;
   $('veil').hidden = !id;
   if (id) { const b = $(id).querySelector('button:not([hidden])'); if (b) b.focus({ preventScroll: true }); }
 }
@@ -502,10 +536,11 @@ function menu() {
   $('cont').hidden = save.far < 2; $('cont').textContent = 'Start at pond ' + save.far;
 }
 function setPaused(on) {
-  if (on && !(S.phase === 'ready' || S.phase === 'play')) return;
+  if (broke) return;
+  if (on && !(S.phase === 'ready' || S.phase === 'play' || S.phase === 'dead' || S.phase === 'clear')) return;
   if (on === S.paused) return;
   S.paused = on; input.left = input.right = input.lick = input.tap = false;
-  showPanel(on ? 'pPause' : null);
+  showPanel(on ? 'pPause' : null); if (on) say('Paused.');
 }
 function fit() {
   const st = $('stage'), cs = getComputedStyle(st);
@@ -513,7 +548,7 @@ function fit() {
   const k = Math.max(0.2, Math.min(aw / W, ah / H, 1.5)), w = Math.floor(W * k), h = Math.floor(H * k), dpr = Math.min(3, window.devicePixelRatio || 1);
   $('field').style.width = (w + 6) + 'px'; $('field').style.height = (h + 6) + 'px';
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / W;
-  draw();
+  if (!broke) try { draw(); } catch (e) { fail(e); }
 }
 function touchMode() {
   if (document.body.classList.contains('touch')) return;
@@ -523,16 +558,22 @@ function touchMode() {
 // keys
 const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ' ': 'lick', ArrowUp: 'lick', w: 'lick', W: 'lick' };
 addEventListener('keydown', e => {
-  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (S.paused) setPaused(false); else setPaused(true); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;      // a browser shortcut (bookmark, select all, close tab): not ours
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (!e.repeat) setPaused(!S.paused); return; }
   const k = KEYS[e.key]; if (!k) return;
   if (!$('veil').hidden) return;                      // a panel is open: leave space and arrows to its buttons
   e.preventDefault(); if (k === 'lick' && !e.repeat) input.tap = true; input[k] = true;
 });
-addEventListener('keyup', e => { const k = KEYS[e.key]; if (k) input[k] = false; });
-addEventListener('blur', () => { input.left = input.right = input.lick = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+// letting go of a game key must never press whichever top button was last clicked (a button fires on space coming up)
+addEventListener('keyup', e => { const k = KEYS[e.key]; if (!k) return; input[k] = false; if ($('veil').hidden) e.preventDefault(); });
+// the player has gone somewhere else (another window, another tab, the phone's home screen): hold the game for them
+const away = () => { input.left = input.right = input.lick = input.tap = false; setPaused(true); };
+addEventListener('blur', away); addEventListener('pagehide', away);
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+// another tab finished a game: take its best and furthest pond, and show them if the start panel is up
+addEventListener('storage', e => { if (e.key !== SAVE_KEY && e.key !== null) return; sync(); if (S.phase === 'menu') menu(); });
 // a press on the field licks too (mouse); on a touch screen the three buttons do the work
-cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { input.tap = true; e.preventDefault(); } });
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { input.tap = true; e.preventDefault(); } });
 for (const [id, k] of [['bl', 'left'], ['br', 'right'], ['bk', 'lick']]) {
   const b = $(id);
   const up = () => { input[k] = false; b.classList.remove('down'); };
@@ -547,20 +588,29 @@ $('cont').addEventListener('click', () => startGame(save.far));
 $('again').addEventListener('click', () => startGame(1));
 $('retry').addEventListener('click', () => startGame(S.level));
 $('resume').addEventListener('click', () => setPaused(false));
+$('reload').addEventListener('click', () => location.reload());
 $('pause').addEventListener('click', () => setPaused(!S.paused));
 $('snd').addEventListener('click', () => { save.mute = !save.mute; store(); $('snd').setAttribute('aria-pressed', String(!save.mute)); if (!save.mute) sfx.lick(); else if (ac) ac.suspend(); });
 $('snd').setAttribute('aria-pressed', String(!save.mute));
 addEventListener('resize', fit);
 if (window.ResizeObserver) new ResizeObserver(fit).observe($('stage'));
-if (document.fonts && document.fonts.load) document.fonts.load('30px "Bagel Fat One"').then(() => draw()).catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('30px "Bagel Fat One"').then(() => { if (!broke) draw(); }).catch(() => {});
 
 // ---------------------------------------------------------------- the loop: fixed steps of 1/120 s
+// Nothing is drawn while the game is paused (the picture cannot change, so the device can rest).
+// If a step or a drawing ever throws, the game stops and says so instead of freezing or failing sixty times a second.
 const STEP = 1 / 120; let last = 0, acc = 0;
+function fail(e) {
+  if (broke) return;
+  broke = true; S.paused = true; input.left = input.right = input.lick = input.tap = false;
+  try { console.error('Lick Split stopped:', e); showPanel('pBroke'); say('Something went wrong. The game has stopped.'); } catch (x) {}
+}
 function frame(now) {
+  if (broke) return;
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-  if (!S.paused) { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } }
-  draw();
+  const dt = clamp((now - last) / 1000 || 0, 0, 0.1); last = now;
+  if (S.paused) return;
+  try { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } draw(); } catch (e) { fail(e); }
 }
 // a few bugs drift behind the start panel so the first screen shows what the game is
 S.bugs = [bug(4, 170, 200, 1, 0), bug(3, 560, 300, -1, 0), bug(2, 380, 380, 1, 1)];
@@ -568,7 +618,7 @@ const idle = setInterval(() => { if (S.phase !== 'menu') return clearInterval(id
 menu(); hud(); fit(); requestAnimationFrame(frame);
 
 // for the check tool (tools/lick-split-check.mjs): read the state, start at a pond, run steps without a screen
-window.LickSplit = { S, input, LEVELS, SIZES, step, startGame, STEP };
+window.LickSplit = { S, input, LEVELS, SIZES, step, startGame, STEP, calm };
 })();
 </script>
 </body>
