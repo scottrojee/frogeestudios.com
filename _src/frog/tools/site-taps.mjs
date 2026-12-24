@@ -1,6 +1,6 @@
 // Checks that the site's buttons and links really go somewhere when clicked or tapped.
 // Serves the repo on a local port, then for each browser and screen size it clicks or taps every game tile in
-// four places (picture, name, words, Play button), the hero button, the header links and each game's link home,
+// four places (picture, name, words, Play button), the hero buttons, the header links and each game's link home,
 // and reports where the browser ended up.  node tools/site-taps.mjs [edge] [webkit]   (default: both, if installed)
 // WebKit is the engine behind iPhone Safari:  npx playwright-core install webkit   (once)
 import { chromium, webkit, devices } from 'playwright-core';
@@ -55,7 +55,10 @@ for (const [ename, launch] of engines) {
       for (const [part, sel] of [['picture', '.games .game img'], ['name', '.games .game h3'], ['words', '.games .game p:not(.how)'], ['Play button', '.games .game .play']])
         await press(`${games[i].name} tile, ${part}`, '/', sel, i, games[i].href);
     }
-    await press('hero "Pick a game" button', '/', '.hero .btn', 0, '/#games');
+    // every button in the hero, wherever it leads: "Pick a game" must be one of them (at Christmas the first is Santa Shreds)
+    const heroBtns = await page.goto(base + '/').then(() => page.locator('.hero .btn').evaluateAll(els => els.map(a => { const u = new URL(a.href); return { name: a.textContent.trim(), to: u.pathname + u.hash }; })));
+    checks++; if (!heroBtns.some(b => b.to === '/#games')) fails.push(`${tag}: no hero button leads to /#games`);
+    for (let i = 0; i < heroBtns.length; i++) await press(`hero "${heroBtns[i].name}" button`, '/', '.hero .btn', i, heroBtns[i].to);
     const navs = await page.goto(base + '/').then(() => page.locator('header nav a').evaluateAll(els => els.map(a => { const u = new URL(a.href); return u.pathname + u.hash; })));
     for (let i = 0; i < navs.length; i++) await press(`header link ${i + 1}`, '/', 'header nav a', i, navs[i]);
     await press('privacy page, logo home', '/privacy/', 'header a', 0, '/');

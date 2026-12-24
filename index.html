@@ -34,12 +34,22 @@
 </header>
 
 <div class="hero shore">
+  <!-- CHRISTMAS START: falling snow (drawn and moved in site.css) -->
+  <div class="snow" aria-hidden="true"></div>
+  <!-- CHRISTMAS END -->
   <div class="wrap">
     <div class="words">
       <h1>Small <em>free</em> games, right in your browser.</h1>
       <p class="lede">Frogee Studios is a one-person studio. Every game here is free and starts as soon as you
         open it. No ads, no account, nothing to install.</p>
-      <a class="btn" href="#games">Pick a game</a>
+      <!-- CHRISTMAS START: to undo, delete everything down to CHRISTMAS END and put back
+           <a class="btn" href="#games">Pick a game</a> -->
+      <p class="xmas-line"><b>New for Christmas:</b> snowboard down a mountain as Santa.</p>
+      <div class="btns">
+        <a class="btn btn-santa" href="/santa/">Play Santa Shreds</a>
+        <a class="btn btn-plain" href="#games">Pick a game</a>
+      </div>
+      <!-- CHRISTMAS END -->
       <p class="tally" aria-live="polite" hidden></p>
     </div>
 
@@ -89,11 +99,21 @@
             <circle cx="212" cy="140" r="27"/>
             <circle cx="308" cy="140" r="27"/>
           </g>
+          <!-- CHRISTMAS START: the red of the Santa hat. The crown goes round it, and the white fur goes over both -->
+          <g class="hat" stroke="#16302b" stroke-width="5" stroke-linejoin="round">
+            <path d="M212 98C214 52 240 12 286 10C326 9 352 32 358 64C342 52 324 50 309 55C305 68 306 82 308 98Z" fill="#e5383b"/>
+            <path d="M309 55C303 46 294 40 284 38" fill="none" stroke-linecap="round"/>
+            <circle cx="358" cy="70" r="15" fill="#fff"/>
+          </g>
+          <!-- CHRISTMAS END -->
           <!-- a crown, shown once the frog has eaten ten flies -->
           <g class="crown">
             <path d="M236 108L230 72L248 90L260 64L272 90L290 72L284 108Z" fill="#ffd23f" stroke="#16302b" stroke-width="5" stroke-linejoin="round"/>
             <circle cx="260" cy="96" r="5" fill="#ff6f9c" stroke="#16302b" stroke-width="3"/>
           </g>
+          <!-- CHRISTMAS START: the white fur of the Santa hat -->
+          <path class="hat" d="M212 88Q260 78 308 88A12 12 0 0 1 308 112Q260 102 212 112A12 12 0 0 1 212 88Z" fill="#fff" stroke="#16302b" stroke-width="5" stroke-linejoin="round"/>
+          <!-- CHRISTMAS END -->
           <!-- the mouth is open: the tongue comes out of it -->
           <path class="mouth-open" d="M204 214Q260 230 316 214Q306 256 260 256T204 214Z" fill="#7a2340" stroke="#16302b" stroke-width="6" stroke-linejoin="round"/>
           <!-- the picture as it stands without the script: the tongue is out, reaching for the fly -->
@@ -143,9 +163,28 @@
     <p class="sub">Tap one to play it. They work on a computer or a phone.</p>
 
     <!-- TO ADD A GAME: copy one whole <li class="game"> ... </li> block, paste it as the FIRST one
-         (newest first), and change the link, the picture, the name and the two lines of words.
+         (newest first; while the Christmas tile is up, right after it), and change the link, the picture, the name and the two lines of words.
          Add an 880x550 screenshot to assets/img/games/. Colours and layout take care of themselves. -->
     <ul class="games">
+
+      <!-- CHRISTMAS: this tile is the big one. In January change class="game featured" to class="game", delete the
+           two parts between CHRISTMAS START and CHRISTMAS END, and it is a normal tile. README has every step. -->
+      <li class="game featured">
+        <!-- CHRISTMAS START -->
+        <svg class="snowcap" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path vector-effect="non-scaling-stroke" d="M40 6C90 6 100 1 150 1C202 1 213 7 265 7C326 7 339 0 400 0C458 0 472 6 530 6C588 6 602 1 660 1C718 1 732 7 790 7C840 7 850 1 900 1C928 1 934 6 962 6C988 6 998 14 996 22C994 30 978 32 962 32C945 32 942 20 925 20C905 20 900 41 880 41C861 41 857 20 838 20C821 20 817 28 800 28C784 28 781 19 765 19C738 19 732 44 705 44C682 44 678 20 655 20C638 20 635 30 618 30C601 30 597 20 580 20C560 20 555 38 535 38C515 38 510 19 490 19C474 19 471 26 455 26C439 26 436 19 420 19C395 19 390 44 365 44C341 44 336 20 312 20C295 20 292 29 275 29C259 29 256 19 240 19C218 19 212 40 190 40C168 40 164 20 142 20C127 20 123 28 108 28C94 28 92 20 78 20C61 20 57 34 40 34C20 34 6 30 4 22C2 12 14 6 40 6Z"/>
+        </svg>
+        <span class="ribbon">Christmas special</span>
+        <!-- CHRISTMAS END -->
+        <img src="/assets/img/games/santa.jpg" width="880" height="550" alt="">
+        <h3><a href="/santa/">Santa Shreds</a></h3>
+        <p>Santa snowboards down a mountain. Grab presents, cookies and milk for points. Jumps and tricks score extra.</p>
+        <p class="how">Arcade &middot; One button or one thumb</p>
+        <span class="play" aria-hidden="true">Play</span>
+        <!-- CHRISTMAS START -->
+        <span class="lights" aria-hidden="true"></span>
+        <!-- CHRISTMAS END -->
+      </li>
 
       <li class="game">
         <img src="/assets/img/games/lick-split.jpg" width="880" height="550" alt="">

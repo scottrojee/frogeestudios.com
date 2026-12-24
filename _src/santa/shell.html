@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santa Shreds</title>
+<meta name="description" content="Santa Shreds: Santa snowboards down the mountain. Grab presents, cookies and milk, hit the ramps and land backflips. One button or one thumb. A free Christmas browser game from Frogee Studios.">
+<meta name="theme-color" content="#e5383b">
+<meta property="og:title" content="Santa Shreds: a free Christmas game">
+<meta property="og:description" content="Santa snowboards down the mountain. Grab presents, cookies and milk, and land tricks for extra points.">
+<meta property="og:image" content="https://frogeestudios.com/assets/img/games/santa.jpg">
+<meta property="og:url" content="https://frogeestudios.com/santa/">
+<!-- Built file: the source is _src/santa. This page needs nothing from any other site and sends nothing anywhere: the browser is told to hold it to that. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/bagel-fat-one-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The mountain fills the whole window; the bar and the panels lie over it. */
+@font-face{font-family:"Bagel Fat One";src:url("/assets/fonts/bagel-fat-one-latin-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/assets/fonts/nunito-latin-variable.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap}
+:root{--surface:#fffaea;--fg:#16302b;--muted:#35524c;--sun:#ffd23f;--red:#e5383b;--display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;--body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;height:100%}
+body{margin:0;position:fixed;inset:0;overflow:hidden;background:#bfe3f5;color:var(--fg);font:600 16px/1.4 var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+.bar{position:absolute;z-index:20;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+.bar a,.bar button{pointer-events:auto}
+.info{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;min-height:48px}
+.btn,.home,.round{border:3px solid var(--fg);box-shadow:0 4px 0 var(--fg)}
+.btn:active,.home:active,.round:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fg)}
+.home,.round{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);padding:0}
+.home svg{width:34px;height:34px;display:block} .round svg{width:24px;height:24px;display:block}
+.round[aria-pressed="false"] .waves,.round .slash,.round .ico-play{display:none} .round[aria-pressed="false"] .slash{display:block}
+.round:disabled,.riding .home{opacity:.45} .riding .home{pointer-events:none} .panel:focus{outline:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;font:400 20px/1 var(--display);background:var(--surface);border:3px solid var(--fg);border-radius:999px;padding:0 12px 1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hMult{background:var(--surface);opacity:.75} #hMult.on{background:var(--sun);opacity:1}
+#hHearts{gap:3px;padding:0 9px} #hHearts svg{width:22px;height:20px;fill:var(--red);stroke:var(--fg);stroke-width:2.4} #hHearts .gone svg{fill:rgba(22,48,43,.14);stroke:rgba(22,48,43,.45)} #hHearts span{display:block}
+.pts{display:flex;gap:8px} .panel .chip{color:var(--fg)}
+.run{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;font-size:15px;flex:0 1 210px} .track{position:relative;flex:1;min-width:56px;height:6px;border-radius:3px;background:rgba(22,48,43,.22);margin-right:4px}
+#dot{position:absolute;top:50%;left:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--red);border:3px solid var(--fg)}
+#tip{position:absolute;width:max-content;z-index:15;left:50%;bottom:max(11%,calc(env(safe-area-inset-bottom,0px) + 24px));transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--surface);border:3px solid var(--fg);border-radius:999px;box-shadow:0 4px 0 var(--fg);padding:9px 20px 10px;font:400 20px/1.1 var(--display);text-align:center;opacity:0;transition:opacity .15s;pointer-events:none} #tip.on{opacity:1}
+.veil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:76px 12px max(14px,env(safe-area-inset-bottom,0px));pointer-events:none}
+.panel{pointer-events:auto;touch-action:auto;width:min(100%,430px);max-height:100%;overflow:auto;background:var(--surface);border:3px solid var(--fg);border-radius:26px;box-shadow:0 8px 0 var(--fg);padding:0 22px 20px;text-align:center}
+.panel::before{content:"";display:block;height:14px;margin:0 -22px 18px;border-bottom:3px solid var(--fg);background:repeating-linear-gradient(115deg,var(--red) 0 16px,#fff 16px 32px)}
+h1,h2{font:400 32px/1.05 var(--display);margin:0 0 10px} h1{font-size:44px;color:var(--red);-webkit-text-stroke:7px var(--fg);paint-order:stroke fill;letter-spacing:.01em}
+.panel p{margin:0 0 8px;font-weight:700;color:var(--muted)}
+.how{list-style:none;margin:12px 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:14px;line-height:1.25;color:var(--muted);font-weight:700}
+.how b{display:block;font:400 19px/1.2 var(--display);color:var(--fg)}
+.loot{display:flex;justify-content:center;gap:16px;margin:4px 0 10px;font:400 19px/1 var(--display)} .loot span{display:inline-flex;align-items:center;gap:6px} .loot svg{width:30px;height:30px}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:999px;background:var(--surface);font:400 19px/1 var(--display);color:var(--fg);text-decoration:none;white-space:nowrap}
+.btn.go{background:var(--sun)} #play{font-size:26px;min-height:60px;padding:0 48px} .btn:disabled{opacity:.55}
+.score{font:400 54px/1 var(--display);margin:0 0 8px;font-variant-numeric:tabular-nums} .best{background:var(--sun);transform:rotate(-3deg)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (orientation:landscape){.veil:has(#pStart:not([hidden])){place-items:center end;padding-right:max(9vw,env(safe-area-inset-right,0px))} #pStart{max-width:min(430px,56vw)}}
+@media (max-width:480px){.info{gap:5px 6px} .chip{font-size:18px;height:34px;padding:0 10px 1px} .run{height:28px;font-size:14px;flex:1 1 84px;min-width:0;padding:0 8px;gap:6px} .pts{flex-basis:100%;gap:6px} .track{min-width:36px;margin-left:6px} #hHearts svg{width:20px;height:18px}}
+@media (max-width:350px){.run{display:none}}
+@media (orientation:portrait) and (max-width:600px){.veil{place-items:start center;padding-top:112px}}
+@media (max-height:480px){
+  .veil{padding:64px 12px 12px} .panel{width:min(100%,560px);padding-bottom:12px;border-radius:20px;box-shadow:0 5px 0 var(--fg)} .panel::before{height:8px;margin-bottom:10px}
+  h1{font-size:32px;margin-bottom:4px} h2{font-size:24px;margin-bottom:4px} .panel p{font-size:14px;margin-bottom:4px} .how{margin:6px 0;font-size:13px} .acts{margin-top:8px} .btn{min-height:44px} #play{min-height:46px;font-size:21px} .score{font-size:36px;margin-bottom:4px} .loot{margin:2px 0 4px} .loot svg{width:24px;height:24px} #tip{bottom:auto;top:66px;font-size:17px}
+}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Santa snowboarding down a snowy mountain"></canvas>
+<header class="bar">
+  <a class="home" id="home" href="/" aria-label="Frogee Studios: all the games" title="All the games"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#16302b" stroke="#16302b" stroke-width="6" stroke-linejoin="round"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><g fill="#43c463"><circle cx="19" cy="19" r="11"/><circle cx="45" cy="19" r="11"/><ellipse cx="32" cy="39" rx="26" ry="20"/></g><circle cx="19" cy="19" r="7" fill="#fff"/><circle cx="45" cy="19" r="7" fill="#fff"/><circle cx="20.5" cy="20" r="3.8" fill="#16302b"/><circle cx="46.5" cy="20" r="3.8" fill="#16302b"/><circle cx="11" cy="42" r="4" fill="#ff6f9c"/><circle cx="53" cy="42" r="4" fill="#ff6f9c"/><path d="M18 42q14 11 28 0" stroke="#16302b" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></a>
+  <div class="info">
+    <span class="pts"><span class="chip"><span class="sr">Score</span><span id="hScore">0</span></span>
+    <span class="chip" id="hMult" title="Points multiplier">x1</span></span>
+    <span class="chip" id="hHearts" role="img" aria-label="3 of 3 hearts"><span><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C2 13 1 8 3.500 4.500 6 1.500 10.500 2.500 12 6c1.500-3.500 6-4.500 8.500-1.500C23 8 22 13 12 20z"/></svg></span><span><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C2 13 1 8 3.500 4.500 6 1.500 10.500 2.500 12 6c1.500-3.500 6-4.500 8.500-1.500C23 8 22 13 12 20z"/></svg></span><span><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C2 13 1 8 3.500 4.500 6 1.500 10.500 2.500 12 6c1.500-3.500 6-4.500 8.500-1.500C23 8 22 13 12 20z"/></svg></span></span>
+    <span class="chip run"><span><span class="sr">Mountain </span><span id="hMtn">1</span></span><span class="track" aria-hidden="true"><i id="dot"></i></span></span>
+  </div>
+  <button class="round" id="snd" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#16302b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="#16302b"/><g class="waves"><path d="M15.500 9.500a3.500 3.500 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g><path class="slash" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="#16302b" aria-hidden="true"><g class="ico-pause"><rect x="6" y="5" width="4.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500"/></g><path class="ico-play" d="M8 5.500v13a1 1 0 0 0 1.500.900l10.500-6.500a1 1 0 0 0 0-1.700L9.500 4.600A1 1 0 0 0 8 5.500z"/></svg></button>
+</header>
+<div id="tip" aria-hidden="true"></div>
+<p class="sr" id="say" aria-live="polite"></p>
+<main class="veil" id="veil">
+  <div class="panel" id="pStart">
+    <h1>Santa Shreds</h1>
+    <div class="loot" aria-label="Present 50 points, milk 25 points, cookie 10 points"><span><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#16302b" stroke-width="2.5" stroke-linejoin="round"><rect x="5" y="13" width="22" height="16" rx="2" fill="#e5383b"/><path d="M13 13h6v16h-6z" fill="#ffd23f"/><path d="M16 12C8 12 6 4 11 4s5 8 5 8 0-8 5-8 3 8-5 8z" fill="#ffd23f"/></g></svg>50</span><span><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#16302b" stroke-width="2.500" stroke-linejoin="round"><path d="M8 7h16l-2 22H10z" fill="#fff"/><path d="M8.700 14h14.600l-.8 8h-13z" fill="#5aa9f0"/><path d="M17 8l3-6" fill="none" stroke="#e5383b" stroke-width="3" stroke-linecap="round"/></g></svg>25</span><span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="#e0a458" stroke="#16302b" stroke-width="2.500"/><g fill="#5b3216"><circle cx="11" cy="12" r="2.300"/><circle cx="20" cy="10.500" r="2"/><circle cx="21" cy="19" r="2.500"/><circle cx="13" cy="21" r="2.300"/></g></svg>10</span></div>
+    <ul class="how"><li><b>Tap</b>jump over rocks and logs</li><li><b>Hold</b>flip in the air, let go to land</li><li><b>Tap again</b>grab trick in the air</li></ul>
+    <p>Tap anywhere, or use the space bar.</p>
+    <noscript><p>This game needs JavaScript, and it is switched off in this browser.</p></noscript>
+    <span class="chip best" id="bestLine" hidden></span>
+    <div class="acts"><button class="btn go" id="play" type="button">Play</button></div>
+  </div>
+  <div class="panel" id="pPause" hidden>
+    <h2>Paused</h2>
+    <ul class="how"><li><b>Tricks</b>each one landed raises your multiplier, up to x5</li><li><b>Milk</b>gives back a lost heart</li><li><b>Crashing</b>costs a heart and resets the multiplier</li></ul>
+    <div class="acts"><button class="btn go" id="resume" type="button">Carry on</button><button class="btn" id="restart" type="button">Start over</button><a class="btn" href="/">All the games</a></div>
+  </div>
+  <div class="panel" id="pEnd" tabindex="-1" hidden>
+    <h2>What a ride!</h2>
+    <div class="score" id="endScore">0</div>
+    <p><span class="chip best" id="newBest" hidden>New best!</span><span class="chip" id="oldBest"></span></p>
+    <div class="loot"><span><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#16302b" stroke-width="2.5" stroke-linejoin="round"><rect x="5" y="13" width="22" height="16" rx="2" fill="#e5383b"/><path d="M13 13h6v16h-6z" fill="#ffd23f"/><path d="M16 12C8 12 6 4 11 4s5 8 5 8 0-8 5-8 3 8-5 8z" fill="#ffd23f"/></g></svg><span class="sr">Presents </span><span id="g_present">0</span></span><span><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#16302b" stroke-width="2.500" stroke-linejoin="round"><path d="M8 7h16l-2 22H10z" fill="#fff"/><path d="M8.700 14h14.600l-.8 8h-13z" fill="#5aa9f0"/><path d="M17 8l3-6" fill="none" stroke="#e5383b" stroke-width="3" stroke-linecap="round"/></g></svg><span class="sr">Milk </span><span id="g_milk">0</span></span><span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="#e0a458" stroke="#16302b" stroke-width="2.500"/><g fill="#5b3216"><circle cx="11" cy="12" r="2.300"/><circle cx="20" cy="10.500" r="2"/><circle cx="21" cy="19" r="2.500"/><circle cx="13" cy="21" r="2.300"/></g></svg><span class="sr">Cookies </span><span id="g_cookie">0</span></span></div>
+    <p id="endFar"></p>
+    <div class="acts"><button class="btn go" id="again" type="button">Ride again</button><a class="btn" href="/">All the games</a></div>
+  </div>
+  <div class="panel" id="pBroke" hidden>
+    <h2>Something went wrong</h2>
+    <p>The game hit a problem and had to stop. Loading the page again starts it fresh. Your best score is kept.</p>
+    <div class="acts"><button class="btn go" id="reload" type="button">Load again</button></div>
+  </div>
+</main>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>
